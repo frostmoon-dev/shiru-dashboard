@@ -62,6 +62,7 @@
   --edge: var(--ink-muted);
   --focus: var(--cocoa);
   --error: var(--error-on-paper);
+  color-scheme: light;
   background: var(--bg);
   color: var(--fg);
 }

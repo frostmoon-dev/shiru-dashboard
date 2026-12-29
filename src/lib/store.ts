@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { foodSummary, kcal, kg, type Body, type Food, type Weight } from './body';
 import { dayKey } from './dates';
+import type { Birth } from './sky';
 import { RM, summary, type Bill, type Money, type Spend } from './money';
 
 /** Three at most on the desk: the one in front and two waiting. */
@@ -37,6 +38,8 @@ export interface Book {
   /** Null until it is set up, and in books saved before the Money page. */
   money: Money | null;
   body: Body;
+  /** Null until the person draws their chart. */
+  birth: Birth | null;
 }
 interface Snapshot {
   book: Book;
@@ -53,6 +56,7 @@ const EMPTY: Book = {
   chime: true,
   money: null,
   body: { goal: null, limit: null, weights: [], foods: [] },
+  birth: null,
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -97,6 +101,26 @@ const isBody = (b: unknown): b is Body =>
   Array.isArray(b.foods) &&
   b.foods.every(isFood);
 
+const isZone = (z: unknown) => {
+  try {
+    return typeof z === 'string' && Boolean(new Intl.DateTimeFormat('en', { timeZone: z }));
+  } catch {
+    return false;
+  }
+};
+const isBirth = (b: unknown): b is Birth =>
+  isObject(b) &&
+  text(b.date) &&
+  /^\d{4}-\d\d-\d\d$/.test(b.date as string) &&
+  isDate(b.date) &&
+  text(b.time) &&
+  /^(([01]\d|2[0-3]):[0-5]\d)?$/.test(b.time as string) &&
+  isObject(b.place) &&
+  text(b.place.name) &&
+  Math.abs(Number(b.place.lat)) <= 90 &&
+  Math.abs(Number(b.place.lng)) <= 180 &&
+  isZone(b.place.zone);
+
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
   let x: unknown;
@@ -113,9 +137,11 @@ export function parseBook(raw: string): Book | null {
   if (money !== null && !isMoney(money)) return null;
   const body = x.body ?? EMPTY.body;
   if (!isBody(body)) return null;
+  const birth = x.birth ?? null;
+  if (birth !== null && !isBirth(birth)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
-  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body };
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth };
 }
 
 function load(): Snapshot {
@@ -346,6 +372,11 @@ export const book = {
       'Changed.',
       true,
     );
+  },
+
+  /* ---------- Sky ---------- */
+  setBirth(birth: Birth | null) {
+    commit({ ...snap.book, birth }, birth ? 'Your chart is drawn.' : 'Forgotten.', true);
   },
 
   /* ---------- The whole book ---------- */
