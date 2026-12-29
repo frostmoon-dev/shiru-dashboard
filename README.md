@@ -7,9 +7,9 @@ A personal planner for 2027, in the look of shiru-site: one thing at a time, on 
 ## What is here
 
 - **Today:** one work task in front, two waiting at most, everything else in Later.
-- **The watch:** 5, 15 or 25 minutes. The dial is an hour, so the green slice is the real time left.
+- **The clock:** the time of day, or a countdown of 5, 15, 25 or 45 minutes with a bar and the time it ends.
 - **The quail:** catches a stray thought from anywhere on the page.
-- **Show only one thing:** hides all but the paper and the watch.
+- **Show only one thing:** hides all but the paper and the clock.
 - **Undo** for every change to the lists, and a copy of the whole book to download and bring back.
 
 ## Run it

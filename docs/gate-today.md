@@ -1,6 +1,6 @@
 # Delivery gate: the Today page
 
-29 December 2026. Dials: ENERGY 2 / RHYTHM 2 / MOTION 2. Evidence is `npm test` (216 checks at 1280, 768 and 390) and screenshots at those widths and 1920, unless said otherwise.
+29 December 2026, run again the same day after the roses went and the digital clock replaced the watch. Dials: ENERGY 2 / RHYTHM 2 / MOTION 2. Evidence is `npm test` (255 checks at 1280, 768 and 390) and screenshots at those widths and 1920, unless said otherwise.
 
 **Not tested:** real phones, Safari, Firefox, whether the bell can be heard, screen readers by ear. Performance: not measured.
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | R-02 copy | PASS | Search for em dashes in source and docs: none |
 | R-03 mobile | PASS | No sideways scroll, every target 44px or more, nothing pressable under the quail at the top of the page |
-| R-17 numbers | PASS | Only the date, the days to 2027 and the time left, all calculated |
+| R-17 numbers | PASS | Only the date, the time, the days to 2027 and the time left, all calculated |
 | R-18 testimonials | PASS | None |
 | R-23 assets | PASS | Nothing new drawn; every picture is one shiru-site already publishes |
 | R-24 navigation | PASS | One page, so no navigation; nothing points at a page that does not exist |
@@ -41,9 +41,9 @@
 | R-10 glass | PASS | None |
 | R-12 shadow | PASS | Under the paper and the butterfly, which lie on top of something |
 | R-13 glow | PASS | None |
-| R-14 cards | PASS | One card, for the one thing |
+| R-14 cards | PASS | One card, for the one thing; the clock has a panel so no wallpaper runs behind its digits |
 | R-19 animation | PASS | Four movements, each with its meaning in `DESIGN.md`; none runs by itself |
-| R-22 illustration | PASS | Butterfly, watch and quail each do a job; nothing is there only to decorate |
+| R-22 illustration | PASS | Butterfly and quail each do a job; nothing is there only to decorate |
 
 ## Quality locks
 
@@ -55,7 +55,7 @@
 | R-16 buzzwords | PASS | None |
 | R-20 identity | PASS | Not mistakable for another planner with the name taken off |
 | R-21 dark mode | PASS | Asked for by the owner on shiru-site |
-| R-29 palette | PASS | Olive, bone and blush, with sage as the accent; gold only on the watch |
+| R-29 palette | PASS | Olive, bone and blush, with sage as the accent |
 | R-30 clones | PASS | Resembles shiru-site only |
 | R-31 reasons | PASS | Table in `DESIGN.md` |
 

@@ -252,6 +252,7 @@ main:focus {
   opacity: 1;
 }
 .tick--small {
+  justify-self: start;
   align-items: center;
   font-size: var(--text-label);
 }
@@ -355,6 +356,12 @@ main:focus {
   font-weight: 700;
   line-height: 1.25;
 }
+.one__task--none {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
 .one__sheet .form__actions {
   margin-top: var(--space-1);
 }
@@ -398,46 +405,50 @@ main:focus {
     opacity: 0;
   }
 }
-.watch {
+.clock {
   grid-column: 2;
   grid-row: 2 / span 2;
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: var(--space-2);
-}
-.watch__face {
-  position: relative;
-  width: min(100%, 380px);
-}
-.watch__face svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-}
-.watch__slice {
-  fill: var(--olive);
-  mix-blend-mode: multiply;
-}
-.watch__middle {
-  fill: var(--card);
-}
-.watch__digits {
-  fill: var(--cocoa);
-  font-size: 44px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-.watch__side {
+  align-self: start;
   display: grid;
   gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--raised);
+  --bg: var(--raised);
 }
-.watch__buttons {
+.clock__digits {
+  font-size: clamp(4rem, 2.6rem + 4vw, 5.75rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clock__digits.is-paused {
+  color: var(--muted);
+}
+.clock__half {
+  font-size: var(--step-1);
+}
+.clock__track {
+  height: 10px;
+  margin-top: var(--space-1);
+  background: var(--olive-dk);
+}
+.clock__left {
+  height: 100%;
+  background: var(--sage);
+  transform-origin: 0 50%;
+}
+.clock__note {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.clock__buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+.clock__buttons .btn {
+  min-width: 56px;
 }
 .desk__rest {
   grid-column: 1;
@@ -452,13 +463,13 @@ main:focus {
   justify-self: start;
 }
 
-/* only one thing: the paper and the watch, in the middle of the wall */
+/* only one thing: the paper and the clock, in the middle of the wall */
 .desk--only {
   align-items: center;
   min-height: calc(100svh - 64px);
   align-content: center;
 }
-.desk--only .watch {
+.desk--only .clock {
   grid-row: 2;
 }
 
@@ -589,18 +600,10 @@ summary:hover {
     gap: var(--space-3);
   }
   .one,
-  .watch,
-  .desk--only .watch {
+  .clock,
+  .desk--only .clock {
     grid-column: 1;
     grid-row: auto;
-  }
-  /* buttons on the left: the quail stands on the right and must never cover one */
-  .watch {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
-    align-items: end;
-  }
-  .watch__face {
-    order: 1;
   }
   .wall__later {
     grid-row: auto;
@@ -634,8 +637,15 @@ summary:hover {
     right: calc(var(--space-1) * -1);
     width: 92px;
   }
-  .watch {
-    grid-template-columns: minmax(0, 1fr) 184px;
+  .clock {
+    padding: var(--space-3);
+  }
+  /* four across, and still clear of the quail */
+  .clock__buttons .btn {
+    min-width: 48px;
+  }
+  .quail {
+    right: var(--space-1);
   }
   .form--add {
     grid-template-columns: 1fr;

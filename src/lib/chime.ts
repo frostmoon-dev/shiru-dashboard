@@ -1,5 +1,5 @@
 /**
- * One soft bell when the watch runs out. It is booked ahead on the audio clock, because browsers slow
+ * One soft bell when the countdown ends. It is booked ahead on the audio clock, because browsers slow
  * ordinary timers down in a tab nobody is looking at. After a reload nothing can sound until a press.
  */
 let ctx: AudioContext | null = null;
@@ -29,6 +29,6 @@ export function bookChime(inMs: number) {
       return osc;
     });
   } catch {
-    // no sound on this device: the watch still shows the end
+    // no sound on this device: the clock still shows the end
   }
 }

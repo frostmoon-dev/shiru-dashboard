@@ -21,3 +21,15 @@ export function yearLine(d: Date): string {
 export const weekday = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long' });
 export const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 export const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** The time as this device writes it, 12 or 24 hours, with AM or PM kept apart so it can be set smaller. */
+export function timeOfDay(d: Date) {
+  const parts = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).formatToParts(d);
+  const half = parts.find((p) => p.type === 'dayPeriod')?.value ?? '';
+  const digits = parts
+    .filter((p) => p.type !== 'dayPeriod')
+    .map((p) => p.value)
+    .join('')
+    .trim();
+  return { digits, half, whole: half ? `${digits} ${half}` : digits };
+}

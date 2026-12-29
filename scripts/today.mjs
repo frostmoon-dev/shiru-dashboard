@@ -13,7 +13,7 @@ const browser = await chromium.launch();
 const results = [];
 
 async function run(width, height) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, acceptDownloads: true, timezoneId: 'Asia/Kuala_Lumpur' });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, acceptDownloads: true, timezoneId: 'Asia/Kuala_Lumpur', locale: width < 600 ? 'en-US' : 'en-GB' });
   const page = await context.newPage();
   page.setDefaultTimeout(4000);
   await page.clock.install({ time: new Date('2026-12-29T10:00:00+08:00') });
@@ -28,6 +28,7 @@ async function run(width, height) {
   const thoughts = page.locator('.wall__quail');
   const rest = page.locator('.desk__rest');
   const done = page.locator('.wall__done');
+  const digits = async () => (await page.locator('.clock__digits').innerText()).replace(/\s+/g, ' ');
   const add = async (title, step = '') => {
     await page.getByLabel('What needs doing?').fill(title);
     await page.getByLabel('First small step').fill(step);
@@ -51,7 +52,7 @@ async function run(width, height) {
     const covered = await page.evaluate(() => {
       window.scrollTo(0, 0);
       const q = document.querySelector('.quail').getBoundingClientRect();
-      return [...document.querySelectorAll('.one button, .watch button, .watch label')]
+      return [...document.querySelectorAll('.one button, .clock button, .clock label')]
         .filter((e) => {
           const r = e.getBoundingClientRect();
           return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top;
@@ -151,26 +152,35 @@ async function run(width, height) {
   await scan('note');
   await button('Never mind').click();
 
-  // the watch
+  // the clock
+  ok('the time of day, as this device writes it', /^10:0\d( AM)?$/.test(await digits()) && (await digits()).endsWith('AM') === width < 600, await digits());
   await button('15 minutes').click();
   await page.clock.runFor(60_000);
-  ok('the watch counts', (await page.locator('.bar__time').innerText()) === '14:00 left' && (await page.title()) === '14:00 left');
+  ok('the clock counts down', (await page.locator('.bar__time').innerText()) === '14:00 left' && (await page.title()) === '14:00 left');
+  ok('and says when it ends', /^Ends at 10:1\d/.test(await page.locator('.clock__note').innerText()), await page.locator('.clock__note').innerText());
+  const bar = await page.locator('.clock__left').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+  ok('the bar is as long as the time left', Math.abs(bar - 14 / 15) < 0.01, String(bar));
   await scan('running');
   await button('Pause').click();
   const paused = await page.locator('.bar__time').innerText();
   await page.clock.runFor(60_000);
   ok('Pause holds the time', paused.endsWith('paused') && paused === (await page.locator('.bar__time').innerText()), paused);
+  const before5 = await digits();
+  await button('+5 minutes').click();
+  ok('+5 works while paused', parseInt(await digits()) === parseInt(before5) + 5, `${before5} to ${await digits()}`);
+  await scan('paused');
   await button('Carry on').click();
   await page.reload();
   await page.locator('h1').waitFor();
-  ok('a reload keeps the watch running', /left$/.test(await page.locator('.bar__time').innerText()));
-  await page.clock.runFor(15 * 60_000);
+  ok('a reload keeps the countdown running', /left$/.test(await page.locator('.bar__time').innerText()));
+  await page.clock.runFor(20 * 60_000);
+  await scan('over');
   ok('the end is announced', (await page.locator('.bar__time').innerText()) === 'Time is up' && (await page.title()) === 'Time is up');
-  await button('5 more minutes').click();
+  await button('+5 minutes').click();
   await page.clock.runFor(300);
-  ok('5 more minutes', (await page.locator('.bar__time').innerText()).endsWith('left'));
-  await button('Put it away').click();
-  ok('the watch goes away', (await page.locator('.bar__time').count()) === 0);
+  ok('five more after the end', ['5:00 left', '4:59 left'].includes(await page.locator('.bar__time').innerText()), await page.locator('.bar__time').innerText());
+  await button('Stop').click();
+  ok('Stop brings the time of day back', (await page.locator('.bar__time').count()) === 0);
   await page.getByLabel('Soft bell at the end').click();
   await page.reload();
   await page.locator('h1').waitFor();
@@ -212,6 +222,15 @@ async function run(width, height) {
   ok('earlier days open', await done.getByText('Tue 29 Dec').isVisible(), await done.innerText());
 
   ok('no console errors', problems.length === 0, problems.join(' | '));
+
+  // a countdown saved before the clock kept its whole length
+  await page.evaluate(() => {
+    const b = JSON.parse(localStorage.getItem('daybook:v1'));
+    localStorage.setItem('daybook:v1', JSON.stringify({ ...b, timer: { endsAt: null, left: 60000 } }));
+  });
+  await page.reload();
+  await page.locator('h1').waitFor();
+  ok('an older book still opens', (await digits()) === '1:00' && (await front()) === open);
 
   // storage that is broken, then storage that is blocked
   await page.evaluate(() => localStorage.setItem('daybook:v1', '{broken'));
