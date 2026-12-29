@@ -25,12 +25,12 @@ const countdown = (ms: number) => {
 };
 
 /** The time left, small, in the bar: it stays in sight wherever the page is scrolled. */
-export function TimeLeft({ timer }: { timer: Timer | null }) {
+export function TimeLeft({ timer, title }: { timer: Timer | null; title: string }) {
   const left = remaining(timer, useNow(timer?.endsAt != null));
   const over = timer !== null && left === 0;
   useEffect(() => {
-    document.title = !timer ? 'Today, in the day book' : over ? 'Time is up' : `${countdown(left)} left`;
-  }, [timer, over, left]);
+    document.title = !timer ? title : over ? 'Time is up' : `${countdown(left)} left`;
+  }, [timer, over, left, title]);
   return (
     timer && (
       <p className="bar__time">{over ? 'Time is up' : timer.left !== null ? `${countdown(left)}, paused` : `${countdown(left)} left`}</p>
@@ -70,7 +70,7 @@ export function Clock({ timer, chime }: { timer: Timer | null; chime: boolean })
   };
 
   return (
-    <section className="clock" aria-labelledby="clock-title">
+    <section className="panel clock" aria-labelledby="clock-title">
       <h2 className="label" id="clock-title">
         {!timer ? 'The time now' : over ? 'Time is up' : paused ? 'Paused' : 'Time left'}
       </h2>

@@ -1,0 +1,35 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import App from '../app/App';
+
+interface Props {
+  title: string;
+  skip: string;
+}
+const { title, skip } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content="A day book: one thing at a time." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#20221a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-body" preload={[{ weight: 400, style: 'normal', subset: 'latin' }]} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{skip}</a>
+    <App client:only="react">
+      <p class="opening" slot="fallback" role="status">Opening the day book.</p>
+    </App>
+    <noscript><p class="opening">The day book needs JavaScript, because it keeps everything in this browser.</p></noscript>
+  </body>
+</html>

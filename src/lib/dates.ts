@@ -20,6 +20,7 @@ export function yearLine(d: Date): string {
 
 export const weekday = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long' });
 export const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const dayAndMonth = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 export const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** The time as this device writes it, 12 or 24 hours, with AM or PM kept apart so it can be set smaller. */

@@ -31,7 +31,8 @@ svg {
   height: auto;
 }
 button,
-input {
+input,
+a {
   font: inherit;
   color: inherit;
 }
@@ -210,6 +211,10 @@ main:focus {
 .field input[aria-invalid='true'] {
   border-color: var(--error);
 }
+.field__hint {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
 .error {
   color: var(--error);
   font-size: var(--text-small);
@@ -269,6 +274,12 @@ main:focus {
 .line + .line {
   border-top: 1px solid var(--olive-dk);
 }
+.line__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 .line__step {
   display: block;
   color: var(--fg-muted);
@@ -296,8 +307,30 @@ main:focus {
   background: var(--night);
   font-size: var(--text-label);
 }
-.bar__name {
+.bar__pages {
+  display: flex;
+  gap: var(--space-2);
+}
+.bar__pages a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
   font-weight: 700;
+  text-decoration: none;
+}
+.bar__pages a:hover,
+.bar__pages a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+}
+.bar__pages a[aria-current] {
+  text-decoration-color: var(--sage);
+}
+.bar__pages a:active {
+  color: var(--sage);
 }
 .bar__year {
   color: var(--muted);
@@ -362,6 +395,17 @@ main:focus {
   font-weight: 400;
   line-height: var(--leading-tight);
 }
+.sum {
+  margin-block: var(--space-1);
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  animation: settle var(--dur-base) var(--ease-out);
+}
+.sum ~ .form {
+  margin-top: var(--space-3);
+}
 .one__sheet .form__actions {
   margin-top: var(--space-1);
 }
@@ -405,7 +449,7 @@ main:focus {
     opacity: 0;
   }
 }
-.clock {
+.panel {
   grid-column: 2;
   grid-row: 2 / span 2;
   align-self: start;
@@ -455,12 +499,17 @@ main:focus {
   display: grid;
   gap: var(--space-1);
 }
-.form--add {
+.form--add,
+.form--pair {
   grid-template-columns: 1fr 1fr;
   margin-top: var(--space-1);
 }
-.form--add .btn {
+.form--add .btn,
+.form--pair > .btn {
   justify-self: start;
+}
+.form--pair > .form__actions {
+  grid-column: 1 / -1;
 }
 
 /* only one thing: the paper and the clock, in the middle of the wall */
@@ -469,7 +518,7 @@ main:focus {
   min-height: calc(100svh - 64px);
   align-content: center;
 }
-.desk--only .clock {
+.desk--only .panel {
   grid-row: 2;
 }
 
@@ -600,8 +649,8 @@ summary:hover {
     gap: var(--space-3);
   }
   .one,
-  .clock,
-  .desk--only .clock {
+  .panel,
+  .desk--only .panel {
     grid-column: 1;
     grid-row: auto;
   }
@@ -637,7 +686,7 @@ summary:hover {
     right: calc(var(--space-1) * -1);
     width: 92px;
   }
-  .clock {
+  .panel {
     padding: var(--space-3);
   }
   /* four across, and still clear of the quail */
@@ -647,7 +696,15 @@ summary:hover {
   .quail {
     right: var(--space-1);
   }
-  .form--add {
+  /* the link goes under its words: at the right edge it could end up behind the quail */
+  .line__row {
+    display: block;
+  }
+  .tick + .link {
+    margin-left: calc(24px + var(--space-2));
+  }
+  .form--add,
+  .form--pair {
     grid-template-columns: 1fr;
   }
 }

@@ -20,8 +20,11 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | The weekday is the title | It is the first thing a planner should answer |
 | A digital clock, not the pocket watch | Teha asked for it. One look gives the time; while counting down, the bar says the same without numbers |
 | "Ends at 4:05 PM" beside the countdown | An end time is easier to plan around than a number of minutes |
-| The clock sits on a plain panel | Its digits are read from across the room, so no wallpaper runs behind them |
+| The clock and the bills sit on plain panels | Numbers are read at a glance, so no wallpaper runs behind them |
 | The quail stands in the corner | On shiru-site it is the menu; here it takes a thought, so nothing in front has to be left |
+| Money shows one number first | "Can I spend this?" is the question; bills and savings are already taken off |
+| Over is said in words, never in red | "Over by" and what can be done, without a telling-off |
+| Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |
 | Unfinished tasks simply stay | A new day starts without a telling-off |
