@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { longDate, weekday, yearLine } from '../lib/dates';
 import { book, download, forLater, onDesk, TODAY_LIMIT, unreadableCopy, useBook } from '../lib/store';
-import roses from '../assets/roses.webp';
 import { AddTask, TaskLine } from './Tasks';
 import { TheOne } from './TheOne';
 import { Watch, WatchReading } from './Watch';
@@ -66,7 +65,6 @@ export default function Today() {
             <h1>{weekday(now)}</h1>
             <p className="quiet">{longDate(now)}</p>
           </div>
-          {!onlyThis && <img className="desk__roses" src={roses.src} width={roses.width} height={roses.height} alt="" />}
 
           <TheOne task={front} hasLater={later.length > 0} />
           <Watch timer={b.timer} chime={b.chime} />
