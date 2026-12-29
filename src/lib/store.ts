@@ -1,0 +1,232 @@
+import { useSyncExternalStore } from 'react';
+import { dayKey } from './dates';
+
+/** Three at most on the desk: the one in front and two waiting. */
+export const TODAY_LIMIT = 3;
+const KEY = 'daybook:v1';
+const UNREADABLE_KEY = 'daybook:unreadable';
+
+export interface Task {
+  id: string;
+  title: string;
+  /** The first small step. Empty when none was given. */
+  step: string;
+  where: 'today' | 'later';
+  /** ISO time it was put away, or null while it is still open. */
+  done: string | null;
+}
+export interface Thought {
+  id: string;
+  text: string;
+}
+/** Running while `endsAt` is set; paused while `left` is set. Both are milliseconds. */
+export interface Timer {
+  endsAt: number | null;
+  left: number | null;
+}
+export interface Book {
+  v: 1;
+  tasks: Task[];
+  thoughts: Thought[];
+  timer: Timer | null;
+  chime: boolean;
+}
+interface Snapshot {
+  book: Book;
+  /** What just happened, for the status line. `n` changes each time, so repeats are announced again. */
+  status: { text: string; n: number; undo: Book | null } | null;
+  storage: 'ok' | 'blocked' | 'unreadable';
+}
+
+const EMPTY: Book = { v: 1, tasks: [], thoughts: [], timer: null, chime: true };
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const text = (x: unknown) => typeof x === 'string';
+const numberOrNull = (x: unknown) => x === null || (typeof x === 'number' && Number.isFinite(x));
+
+const isTask = (t: unknown): t is Task =>
+  isObject(t) &&
+  text(t.id) &&
+  text(t.title) &&
+  text(t.step) &&
+  (t.where === 'today' || t.where === 'later') &&
+  (t.done === null || (typeof t.done === 'string' && !Number.isNaN(Date.parse(t.done))));
+const isThought = (t: unknown): t is Thought => isObject(t) && text(t.id) && text(t.text);
+const isTimer = (t: unknown): t is Timer | null => t === null || (isObject(t) && numberOrNull(t.endsAt) && numberOrNull(t.left));
+
+/** Returns null for anything that is not a whole, readable day book. */
+export function parseBook(raw: string): Book | null {
+  let x: unknown;
+  try {
+    x = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(x) || x.v !== 1 || typeof x.chime !== 'boolean') return null;
+  if (!Array.isArray(x.tasks) || !x.tasks.every(isTask)) return null;
+  if (!Array.isArray(x.thoughts) || !x.thoughts.every(isThought) || !isTimer(x.timer)) return null;
+  return { v: 1, tasks: x.tasks, thoughts: x.thoughts, timer: x.timer, chime: x.chime };
+}
+
+function load(): Snapshot {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const book = raw === null ? EMPTY : parseBook(raw);
+    if (book) return { book, status: null, storage: 'ok' };
+    // Never write over something unreadable: set it aside first, so it can still be downloaded.
+    localStorage.setItem(UNREADABLE_KEY, raw!);
+    return { book: EMPTY, status: null, storage: 'unreadable' };
+  } catch {
+    return { book: EMPTY, status: null, storage: 'blocked' };
+  }
+}
+
+let snap: Snapshot = load();
+let count = 0;
+const listeners = new Set<() => void>();
+const publish = (next: Snapshot) => {
+  snap = next;
+  listeners.forEach((l) => l());
+};
+
+/** Saves a new book. With `say`, the status line announces it; with `undoable`, it can also be taken back. */
+function commit(book: Book, say?: string, undoable = false) {
+  let storage = snap.storage;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(book));
+    if (storage === 'blocked') storage = 'ok';
+  } catch {
+    storage = 'blocked';
+  }
+  const status = say ? { text: say, n: ++count, undo: undoable ? snap.book : null } : snap.status;
+  publish({ book, status, storage });
+}
+
+// The same book open in another tab: follow it. An older undo would throw away that tab's work, so it goes.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY || e.newValue === null) return;
+  const book = parseBook(e.newValue);
+  if (book) publish({ ...snap, book, status: null });
+});
+
+export const useBook = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => snap,
+  );
+
+/* ---------- Reading ---------- */
+export const onDesk = (b: Book) => b.tasks.filter((t) => t.where === 'today' && !t.done);
+export const forLater = (b: Book) => b.tasks.filter((t) => t.where === 'later' && !t.done);
+export const putAway = (b: Book) =>
+  b.tasks.filter((t): t is Task & { done: string } => t.done !== null).sort((a, z) => z.done.localeCompare(a.done));
+export const unreadableCopy = () => localStorage.getItem(UNREADABLE_KEY) ?? '';
+
+/* ---------- Tasks ---------- */
+const deskHasRoom = (b: Book) => onDesk(b).length < TODAY_LIMIT;
+const patch = (b: Book, id: string, change: Partial<Task>): Book => ({
+  ...b,
+  tasks: b.tasks.map((t) => (t.id === id ? { ...t, ...change } : t)),
+});
+const toEnd = (b: Book, id: string): Book => ({
+  ...b,
+  tasks: [...b.tasks.filter((t) => t.id !== id), ...b.tasks.filter((t) => t.id === id)],
+});
+const toFront = (b: Book, id: string): Book => ({
+  ...b,
+  tasks: [...b.tasks.filter((t) => t.id === id), ...b.tasks.filter((t) => t.id !== id)],
+});
+const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
+
+export const book = {
+  add(title: string, step: string) {
+    const room = deskHasRoom(snap.book);
+    const task: Task = { id: crypto.randomUUID(), title, step, where: room ? 'today' : 'later', done: null };
+    commit({ ...snap.book, tasks: [...snap.book.tasks, task] }, room ? 'On the desk.' : FULL);
+  },
+  edit(id: string, title: string, step: string) {
+    commit(patch(snap.book, id, { title, step }), 'Changed.', true);
+  },
+  remove(id: string) {
+    commit({ ...snap.book, tasks: snap.book.tasks.filter((t) => t.id !== id) }, 'Removed.', true);
+  },
+  finish(id: string) {
+    commit(patch(snap.book, id, { done: new Date().toISOString() }), 'Done, and put away.', true);
+  },
+  reopen(id: string) {
+    const room = deskHasRoom(snap.book);
+    commit(toEnd(patch(snap.book, id, { done: null, where: room ? 'today' : 'later' }), id), room ? 'Back on the desk.' : FULL, true);
+  },
+  first(id: string) {
+    commit(toFront(snap.book, id), 'In front now.', true);
+  },
+  /** Behind the others if any are waiting; otherwise off the desk altogether. */
+  notNow(id: string) {
+    if (onDesk(snap.book).length > 1) commit(toEnd(snap.book, id), 'Moved behind the others.', true);
+    else book.later(id);
+  },
+  later(id: string) {
+    commit(toEnd(patch(snap.book, id, { where: 'later' }), id), 'Waiting in Later.', true);
+  },
+  today(id: string) {
+    if (deskHasRoom(snap.book)) commit(toEnd(patch(snap.book, id, { where: 'today' }), id), 'On the desk.', true);
+    else commit(snap.book, `Today already holds ${TODAY_LIMIT}. Finish one or move one to Later first.`);
+  },
+  clearDesk() {
+    const tasks = snap.book.tasks.map((t) => (t.where === 'today' && !t.done ? { ...t, where: 'later' as const } : t));
+    commit({ ...snap.book, tasks }, 'The desk is clear. Everything is waiting in Later.', true);
+  },
+
+  /* ---------- Stray thoughts ---------- */
+  think(words: string) {
+    commit({ ...snap.book, thoughts: [{ id: crypto.randomUUID(), text: words }, ...snap.book.thoughts] }, 'The quail has it.');
+  },
+  forget(id: string) {
+    commit({ ...snap.book, thoughts: snap.book.thoughts.filter((t) => t.id !== id) }, 'Let go.', true);
+  },
+  /** A thought always becomes a task for Later, so catching one never adds to today. */
+  thoughtToTask(id: string) {
+    const thought = snap.book.thoughts.find((t) => t.id === id);
+    if (!thought) return;
+    const task: Task = { id: thought.id, title: thought.text, step: '', where: 'later', done: null };
+    commit(
+      { ...snap.book, thoughts: snap.book.thoughts.filter((t) => t.id !== id), tasks: [...snap.book.tasks, task] },
+      'A task now, waiting in Later.',
+      true,
+    );
+  },
+
+  /* ---------- The watch ---------- */
+  setTimer(timer: Timer | null) {
+    commit({ ...snap.book, timer });
+  },
+  setChime(chime: boolean) {
+    commit({ ...snap.book, chime });
+  },
+
+  /* ---------- The whole book ---------- */
+  undo() {
+    const back = snap.status?.undo;
+    // the watch and its chime keep going: undo is about the lists
+    if (back) commit({ ...back, timer: snap.book.timer, chime: snap.book.chime }, 'Taken back.');
+  },
+  hush() {
+    publish({ ...snap, status: null });
+  },
+  restore(raw: string): boolean {
+    const next = parseBook(raw);
+    if (next) commit({ ...next, timer: null }, 'The copy is back in place.', true);
+    return next !== null;
+  },
+};
+
+export function download(name: string, contents: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  // some browsers read the file only after this task has ended
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+export const downloadBook = () => download(`day-book-${dayKey(new Date())}.json`, JSON.stringify(snap.book, null, 2));

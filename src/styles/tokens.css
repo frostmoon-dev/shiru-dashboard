@@ -1,0 +1,68 @@
+/* Values taken from shiru-site's tokens.css, so the two stay one house. Change them there first. */
+:root {
+  --night: #20221a;       /* the page */
+  --plaster: #181a13;     /* under the newsprint */
+  --raised: #2b2d23;      /* the bar and the status line, one step up */
+  --card: #dccdb9;        /* paper */
+  --cocoa: #2e2724;       /* ink, on paper only */
+  --bone: #e8dfcf;        /* words on the page */
+  --muted: #c6beac;       /* quiet words on the page */
+  --ink-muted: #55493f;   /* quiet words on paper */
+  --sage: #c1c3a4;        /* the accent */
+  --olive: #8f9270;       /* plain lines, control edges on the page */
+  --olive-dk: #4a4c35;    /* the time left on the watch, accent on paper */
+  --gold: #c4a865;        /* pins, never words */
+  --error-on-dark: #f0b7a8;
+  --error-on-paper: #7d2417;
+
+  --step-0: clamp(1.125rem, 1.08rem + 0.22vw, 1.25rem);
+  --step-1: calc(var(--step-0) * 1.25);
+  --step-2: calc(var(--step-0) * 1.5625);
+  --step-3: calc(var(--step-0) * 1.953);
+  --step-5: clamp(2.6rem, 1.9rem + 3.2vw, calc(var(--step-0) * 3.815));
+  --text-label: 0.9375rem;
+  --text-small: 1rem;
+  --leading-body: 1.6;
+  --leading-tight: 1.05;
+
+  --space-half: 0.25rem;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+  --space-6: 4rem;
+  --space-7: 6rem;
+  --gutter: clamp(var(--space-2), 5vw, var(--space-6));
+  --touch: 44px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-ink: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-quick: 160ms;
+  --dur-base: 320ms;
+  --dur-flight: 1900ms;
+
+  --z-bar: 50;
+  --z-dock: 55;
+  --z-status: 60;
+  --z-skip: 100;
+
+  --bg: var(--night);
+  --fg: var(--bone);
+  --fg-muted: var(--muted);
+  --edge: var(--olive);
+  --focus: var(--sage);
+  --error: var(--error-on-dark);
+}
+
+/* paper: ink instead of light */
+[data-tone='paper'] {
+  --bg: var(--card);
+  --fg: var(--cocoa);
+  --fg-muted: var(--ink-muted);
+  --edge: var(--ink-muted);
+  --focus: var(--cocoa);
+  --error: var(--error-on-paper);
+  background: var(--bg);
+  color: var(--fg);
+}

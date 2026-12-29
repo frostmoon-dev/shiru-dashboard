@@ -1,0 +1,23 @@
+/** Everything here uses the local calendar day, so "today" ends at the user's midnight and not at UTC's. */
+const DAY = 86_400_000;
+
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Counted between UTC midnights of the local dates, so a clock change never adds or drops a day.
+const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
+
+const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
+
+export function yearLine(d: Date): string {
+  const year = d.getFullYear();
+  if (year < 2027) {
+    const left = dayNumber(new Date(2027, 0, 1)) - dayNumber(d);
+    return left === 1 ? '2027 begins tomorrow' : `2027 begins in ${left} days`;
+  }
+  return `Day ${dayNumber(d) - dayNumber(new Date(year, 0, 1)) + 1} of ${daysInYear(year)}`;
+}
+
+export const weekday = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long' });
+export const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });

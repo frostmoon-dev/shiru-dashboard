@@ -1,0 +1,29 @@
+# Day book
+
+A personal planner for 2027, in the look of shiru-site: one thing at a time, on paper, in a greenhouse at night.
+
+**This repository is public. Nothing personal belongs in it:** no tasks, amounts, weights, birth details or keys. All of that stays in the browser that wrote it.
+
+## What is here
+
+- **Today:** one work task in front, two waiting at most, everything else in Later.
+- **The watch:** 5, 15 or 25 minutes. The dial is an hour, so the green slice is the real time left.
+- **The quail:** catches a stray thought from anywhere on the page.
+- **Show only one thing:** hides all but the paper and the watch.
+- **Undo** for every change to the lists, and a copy of the whole book to download and bring back.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run build` checks the types and builds to `dist/`. With `npm run preview` running, `npm test` clicks every control at three widths and scans the page with axe. It needs Playwright on the machine.
+
+## Where things are
+
+- `src/lib/store.ts`: everything that is saved, and every change that can be made to it.
+- `src/today/`: the Today page.
+- `src/styles/tokens.css`: colours, sizes and timings.
+- `DESIGN.md`: how it looks, moves and speaks, and why.

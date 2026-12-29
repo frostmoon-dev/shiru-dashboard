@@ -1,0 +1,663 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  color-scheme: dark;
+  background: var(--night);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  min-height: 100svh;
+  /* the wallpaper from shiru-site: roses, butterfly and dragonfly, in inks close to the page */
+  background: var(--night) url('../assets/wallpaper.webp') 50% 0 / 460px auto;
+  color: var(--bone);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+  overflow-x: clip;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
+h1 {
+  font-size: var(--step-5);
+}
+h2 {
+  font-size: var(--step-3);
+}
+p {
+  text-wrap: pretty;
+}
+p,
+.line__words {
+  overflow-wrap: anywhere;
+}
+button,
+summary,
+label:has(input[type='checkbox']),
+input[type='checkbox'] {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+main:focus {
+  outline: none;
+}
+::selection {
+  background: var(--sage);
+  color: var(--cocoa);
+}
+
+/* ---------- Shared parts ---------- */
+.label {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: var(--text-label);
+  line-height: 1.4;
+  color: var(--sage);
+}
+[data-tone='paper'] .label {
+  color: var(--olive-dk);
+}
+.quiet {
+  color: var(--fg-muted);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  left: var(--space-2);
+  top: var(--space-2);
+  z-index: var(--z-skip);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding-inline: var(--space-2);
+  background: var(--card);
+  color: var(--cocoa);
+  translate: 0 -200%;
+}
+.skip-link:focus {
+  translate: none;
+}
+.opening {
+  padding: var(--space-6) var(--gutter);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: var(--text-label);
+  line-height: 1.3;
+  transition:
+    background-color var(--dur-quick) var(--ease-out),
+    transform var(--dur-quick) var(--ease-out);
+}
+.btn:hover {
+  background: color-mix(in oklch, var(--fg) 10%, var(--bg));
+}
+.btn:active {
+  background: color-mix(in oklch, var(--fg) 18%, var(--bg));
+  transform: translateY(1px) rotate(-0.4deg);
+}
+/* a button has an edge already: focus thickens it */
+.btn:focus-visible {
+  outline-offset: -2px;
+}
+.btn--solid {
+  padding-inline: var(--space-3);
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+.btn--solid:hover {
+  background: color-mix(in oklch, var(--fg) 86%, var(--bg));
+}
+.btn--solid:active {
+  background: color-mix(in oklch, var(--fg) 76%, var(--bg));
+}
+.btn--solid:focus-visible {
+  outline-offset: 3px;
+}
+.link {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-label);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+.link:active {
+  color: var(--fg-muted);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-half);
+}
+.field label {
+  font-size: var(--text-label);
+}
+.field input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--bg);
+}
+.field input:focus-visible {
+  outline-offset: -2px;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.error {
+  color: var(--error);
+  font-size: var(--text-small);
+}
+
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding-block: 0.4em;
+}
+.tick input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0.2em 0 0;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+}
+.tick input::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: var(--fg);
+  clip-path: polygon(8% 52%, 0 64%, 36% 96%, 100% 14%, 88% 4%, 34% 74%);
+  opacity: 0;
+}
+.tick input:checked::before {
+  opacity: 1;
+}
+.tick:hover input {
+  border-color: var(--fg);
+  background: color-mix(in oklch, var(--fg) 14%, var(--bg));
+}
+.tick:active input::before {
+  opacity: 1;
+}
+.tick--small {
+  align-items: center;
+  font-size: var(--text-label);
+}
+.tick--small input {
+  margin-top: 0;
+}
+
+.lines {
+  display: grid;
+}
+.line {
+  padding-block: var(--space-1);
+}
+.line + .line {
+  border-top: 1px solid var(--olive-dk);
+}
+.line__step {
+  display: block;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.line__actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+.tick + .line__actions {
+  padding-left: calc(24px + var(--space-2));
+}
+
+/* ---------- The bar ---------- */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 64px;
+  padding: var(--space-1) max(var(--gutter), (100% - 1280px) / 2 + var(--gutter));
+  background: var(--night);
+  font-size: var(--text-label);
+}
+.bar__name {
+  font-weight: 700;
+}
+.bar__year {
+  color: var(--muted);
+}
+.bar__time {
+  font-weight: 700;
+  color: var(--sage);
+  font-variant-numeric: tabular-nums;
+}
+.bar__only {
+  margin-left: auto;
+}
+
+.warning {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: var(--space-2) var(--gutter) 0;
+  padding: var(--space-2);
+  border: 1px solid var(--error);
+  background: var(--night);
+}
+
+/* ---------- The desk (wallpaper) ---------- */
+.desk {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-4) var(--space-6);
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--space-3) var(--gutter) var(--space-7);
+}
+.desk__date {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-half) var(--space-3);
+}
+.desk__roses {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 260px;
+  pointer-events: none;
+}
+.one {
+  position: relative;
+  grid-column: 1;
+  align-self: start;
+  padding: var(--space-4);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+.one__sheet {
+  display: grid;
+  gap: var(--space-2);
+  animation: settle var(--dur-base) var(--ease-out);
+}
+.one__task {
+  margin-top: var(--space-1);
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.one__sheet .form__actions {
+  margin-top: var(--space-1);
+}
+.one__butterfly {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--space-3) * -1);
+  top: calc(var(--space-3) * -1);
+  width: 112px;
+  rotate: 9deg;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.35));
+}
+.one .label {
+  padding-right: 96px;
+}
+/* only when something is finished, once: it leaves the paper, circles, and comes back to its pin */
+.one__butterfly.is-flying {
+  animation: flight var(--dur-flight) var(--ease-ink);
+}
+@keyframes flight {
+  25% {
+    transform: translate(-70px, -34px) rotate(-24deg) scaleX(0.45);
+  }
+  40% {
+    transform: translate(-150px, 10px) rotate(-38deg) scaleX(1);
+  }
+  55% {
+    transform: translate(-110px, 66px) rotate(-12deg) scaleX(0.4);
+  }
+  70% {
+    transform: translate(-30px, 52px) rotate(14deg) scaleX(1);
+  }
+  85% {
+    transform: translate(12px, 14px) rotate(16deg) scaleX(0.5);
+  }
+}
+@keyframes settle {
+  from {
+    transform: translateY(-10px) rotate(-0.8deg);
+    opacity: 0;
+  }
+}
+.watch {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+}
+.watch__face {
+  position: relative;
+  width: min(100%, 380px);
+}
+.watch__face svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.watch__slice {
+  fill: var(--olive);
+  mix-blend-mode: multiply;
+}
+.watch__middle {
+  fill: var(--card);
+}
+.watch__digits {
+  fill: var(--cocoa);
+  font-size: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.watch__side {
+  display: grid;
+  gap: var(--space-1);
+}
+.watch__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.desk__rest {
+  grid-column: 1;
+  display: grid;
+  gap: var(--space-1);
+}
+.form--add {
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--space-1);
+}
+.form--add .btn {
+  justify-self: start;
+}
+
+/* only one thing: the paper and the watch, in the middle of the wall */
+.desk--only {
+  align-items: center;
+  min-height: calc(100svh - 64px);
+  align-content: center;
+}
+.desk--only .watch {
+  grid-row: 2;
+}
+
+/* ---------- The bare wall (newsprint) ---------- */
+.wall {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6);
+  padding: var(--space-5) max(var(--gutter), (100% - 1280px) / 2 + var(--gutter)) var(--space-6);
+  background: var(--plaster) url('../assets/newsprint.webp') 50% 0 / 720px auto;
+  --bg: var(--plaster);
+}
+.wall::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 60px;
+  background: url('../assets/torn-paper.webp') 0 0 / 1200px 60px repeat-x;
+  pointer-events: none;
+}
+.wall section {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+}
+.wall .lines,
+.wall details {
+  width: 100%;
+}
+.wall__later {
+  grid-row: span 2;
+}
+summary {
+  min-height: var(--touch);
+  padding-block: 0.5em;
+  font-size: var(--text-label);
+}
+summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.copies {
+  display: grid;
+  gap: var(--space-2);
+  /* the end of the page stays clear of the quail and the status line */
+  padding: var(--space-4) max(var(--gutter), (100% - 1280px) / 2 + var(--gutter)) 160px;
+  background: var(--plaster);
+  --bg: var(--plaster);
+}
+
+/* ---------- The quail ---------- */
+.quail {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  z-index: var(--z-dock);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-half);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.quail img {
+  width: 62px;
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+.quail:hover img {
+  transform: translateY(-6px) rotate(-4deg);
+}
+.quail:active img {
+  transform: scaleY(0.92);
+}
+.quail__label {
+  padding: 0 var(--space-1);
+  background: var(--night);
+  font-size: var(--text-label);
+  font-weight: 700;
+}
+.note {
+  width: min(92vw, 520px);
+  margin: auto;
+  padding: var(--space-4);
+  border: 0;
+}
+.note[open] {
+  animation: settle var(--dur-base) var(--ease-out);
+}
+.note::backdrop {
+  background: rgb(18 19 14 / 0.75);
+}
+
+/* ---------- What just happened ---------- */
+.status {
+  position: fixed;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  z-index: var(--z-status);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  max-width: calc(100% - 150px);
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--olive);
+  background: var(--raised);
+  font-size: var(--text-label);
+}
+.status[data-empty='true'] {
+  padding: 0;
+  border: 0;
+}
+.status .link {
+  font-weight: 700;
+}
+
+/* ---------- Narrow ---------- */
+@media (max-width: 899px) {
+  .desk,
+  .wall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk {
+    gap: var(--space-3);
+  }
+  .one,
+  .watch,
+  .desk--only .watch {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  /* buttons on the left: the quail stands on the right and must never cover one */
+  .watch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    align-items: end;
+  }
+  .watch__face {
+    order: 1;
+  }
+  .wall__later {
+    grid-row: auto;
+  }
+  .wall {
+    gap: var(--space-5);
+  }
+}
+@media (max-width: 599px) {
+  body {
+    background-size: 340px auto;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+  }
+  .bar__only {
+    grid-area: 1 / 2;
+  }
+  .bar__time {
+    grid-area: 2 / 2;
+  }
+  .desk__roses {
+    width: 150px;
+  }
+  .desk__date {
+    display: block;
+  }
+  .one {
+    padding: var(--space-3);
+  }
+  .one__butterfly {
+    right: calc(var(--space-1) * -1);
+    width: 92px;
+  }
+  .watch {
+    grid-template-columns: minmax(0, 1fr) 184px;
+  }
+  .form--add {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
