@@ -5,12 +5,14 @@ import { Copies } from './Copies';
 import { Quail } from './Quail';
 import { StatusLine } from './StatusLine';
 import MoneyPage from '../money/MoneyPage';
+import WeightPage from '../weight/WeightPage';
 import { TimeLeft } from '../today/Clock';
 import Today from '../today/Today';
 
 const PAGES = [
   { href: '/', name: 'Today', title: 'Today, in the day book' },
   { href: '/money/', name: 'Money', title: 'Money, in the day book' },
+  { href: '/weight/', name: 'Weight', title: 'Weight, in the day book' },
 ] as const;
 const pageAt = (path: string) => PAGES.find((p) => p.href !== '/' && path.startsWith(p.href.slice(0, -1))) ?? PAGES[0];
 
@@ -92,7 +94,9 @@ export default function App() {
             </button>
           </div>
         )}
-        {page.name === 'Money' ? <MoneyPage now={now} /> : <Today now={now} only={only} />}
+        {page.name === 'Today' && <Today now={now} only={only} />}
+        {page.name === 'Money' && <MoneyPage now={now} />}
+        {page.name === 'Weight' && <WeightPage now={now} />}
       </main>
 
       {!only && <Copies />}

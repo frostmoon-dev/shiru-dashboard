@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { foodSummary, kcal, kg, type Body, type Food, type Weight } from './body';
 import { dayKey } from './dates';
 import { RM, summary, type Bill, type Money, type Spend } from './money';
 
@@ -35,6 +36,7 @@ export interface Book {
   chime: boolean;
   /** Null until it is set up, and in books saved before the Money page. */
   money: Money | null;
+  body: Body;
 }
 interface Snapshot {
   book: Book;
@@ -43,7 +45,15 @@ interface Snapshot {
   storage: 'ok' | 'blocked' | 'unreadable';
 }
 
-const EMPTY: Book = { v: 1, tasks: [], thoughts: [], timer: null, chime: true, money: null };
+const EMPTY: Book = {
+  v: 1,
+  tasks: [],
+  thoughts: [],
+  timer: null,
+  chime: true,
+  money: null,
+  body: { goal: null, limit: null, weights: [], foods: [] },
+};
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const text = (x: unknown) => typeof x === 'string';
@@ -60,14 +70,14 @@ const isThought = (t: unknown): t is Thought => isObject(t) && text(t.id) && tex
 const isTimer = (t: unknown): t is Omit<Timer, 'total'> & { total?: number } =>
   isObject(t) && numberOrNull(t.endsAt) && numberOrNull(t.left) && (t.total === undefined || Number.isFinite(t.total));
 
-const wholeSen = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
+const whole = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
 const isDate = (x: unknown) => typeof x === 'string' && !Number.isNaN(Date.parse(x));
 const isBill = (b: unknown): b is Bill =>
-  isObject(b) && text(b.id) && text(b.name) && wholeSen(b.amount) && (b.paid === null || isDate(b.paid));
-const isSpend = (s: unknown): s is Spend => isObject(s) && text(s.id) && wholeSen(s.amount) && text(s.note) && isDate(s.at);
+  isObject(b) && text(b.id) && text(b.name) && whole(b.amount) && (b.paid === null || isDate(b.paid));
+const isSpend = (s: unknown): s is Spend => isObject(s) && text(s.id) && whole(s.amount) && text(s.note) && isDate(s.at);
 const isMoney = (m: unknown): m is Money =>
   isObject(m) &&
-  wholeSen(m.income) &&
+  whole(m.income) &&
   Number.isInteger(m.payday) &&
   (m.payday as number) >= 1 &&
   (m.payday as number) <= 31 &&
@@ -75,6 +85,17 @@ const isMoney = (m: unknown): m is Money =>
   m.bills.every(isBill) &&
   Array.isArray(m.spends) &&
   m.spends.every(isSpend);
+
+const isWeight = (w: unknown): w is Weight => isObject(w) && text(w.id) && whole(w.grams) && isDate(w.at);
+const isFood = (f: unknown): f is Food => isObject(f) && text(f.id) && whole(f.kcal) && text(f.note) && isDate(f.at);
+const isBody = (b: unknown): b is Body =>
+  isObject(b) &&
+  (b.goal === null || whole(b.goal)) &&
+  (b.limit === null || whole(b.limit)) &&
+  Array.isArray(b.weights) &&
+  b.weights.every(isWeight) &&
+  Array.isArray(b.foods) &&
+  b.foods.every(isFood);
 
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
@@ -90,9 +111,11 @@ export function parseBook(raw: string): Book | null {
   if (x.timer !== null && !isTimer(x.timer)) return null;
   const money = x.money ?? null;
   if (money !== null && !isMoney(money)) return null;
+  const body = x.body ?? EMPTY.body;
+  if (!isBody(body)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
-  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money };
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body };
 }
 
 function load(): Snapshot {
@@ -167,6 +190,7 @@ const withMoney = (change: (m: Money) => Partial<Money>): Book => {
   const m = snap.book.money;
   return m ? { ...snap.book, money: { ...m, ...change(m) } } : snap.book;
 };
+const withBody = (change: (b: Body) => Partial<Body>): Book => ({ ...snap.book, body: { ...snap.book.body, ...change(snap.book.body) } });
 const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
 
 export const book = {
@@ -284,6 +308,42 @@ export const book = {
     commit(
       withMoney((m) => ({ spends: m.spends.filter((s) => s.id !== id) })),
       'Removed.',
+      true,
+    );
+  },
+
+  /* ---------- Weight and food ---------- */
+  weigh(grams: number) {
+    const weight: Weight = { id: crypto.randomUUID(), grams, at: new Date().toISOString() };
+    commit(
+      withBody((b) => ({ weights: [...b.weights, weight] })),
+      `${kg(grams)} kg written down.`,
+      true,
+    );
+  },
+  unweigh(id: string) {
+    commit(
+      withBody((b) => ({ weights: b.weights.filter((w) => w.id !== id) })),
+      'Removed.',
+      true,
+    );
+  },
+  eat(amount: number, note: string) {
+    const food: Food = { id: crypto.randomUUID(), kcal: amount, note, at: new Date().toISOString() };
+    const next = withBody((b) => ({ foods: [...b.foods, food] }));
+    commit(next, `${kcal(amount)} kcal added. ${kcal(foodSummary(next.body, new Date()).eaten)} today.`, true);
+  },
+  uneat(id: string) {
+    commit(
+      withBody((b) => ({ foods: b.foods.filter((f) => f.id !== id) })),
+      'Removed.',
+      true,
+    );
+  },
+  setGoals(goal: number | null, limit: number | null) {
+    commit(
+      withBody(() => ({ goal, limit })),
+      'Changed.',
       true,
     );
   },
