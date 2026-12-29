@@ -2,7 +2,7 @@
 :root {
   --night: #20221a;       /* the page */
   --plaster: #181a13;     /* under the newsprint */
-  --raised: #2b2d23;      /* the bar and the status line, one step up */
+  --raised: #2b2d23;      /* the clock and the status line, one step up */
   --card: #dccdb9;        /* paper */
   --cocoa: #2e2724;       /* ink, on paper only */
   --bone: #e8dfcf;        /* words on the page */
@@ -10,8 +10,7 @@
   --ink-muted: #55493f;   /* quiet words on paper */
   --sage: #c1c3a4;        /* the accent */
   --olive: #8f9270;       /* plain lines, control edges on the page */
-  --olive-dk: #4a4c35;    /* the time left on the watch, accent on paper */
-  --gold: #c4a865;        /* pins, never words */
+  --olive-dk: #4a4c35;    /* accent on paper, the empty part of the time bar */
   --error-on-dark: #f0b7a8;
   --error-on-paper: #7d2417;
 

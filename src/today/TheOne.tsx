@@ -26,7 +26,7 @@ export function TheOne({ task, hasLater }: { task: Task | undefined; hasLater: b
       <div className="one__sheet" key={task?.id ?? 'empty'}>
         {!task ? (
           <>
-            <p className="one__task">Nothing on the desk.</p>
+            <p className="one__task one__task--none">Nothing on the desk.</p>
             <p>{hasLater ? 'Rest, bring one thing over from Later, or write down something new.' : 'Rest, or write down one thing.'}</p>
             <AddTask full={false} />
           </>

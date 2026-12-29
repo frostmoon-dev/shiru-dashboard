@@ -3,7 +3,7 @@ import { longDate, weekday, yearLine } from '../lib/dates';
 import { book, download, forLater, onDesk, TODAY_LIMIT, unreadableCopy, useBook } from '../lib/store';
 import { AddTask, TaskLine } from './Tasks';
 import { TheOne } from './TheOne';
-import { Watch, WatchReading } from './Watch';
+import { Clock, TimeLeft } from './Clock';
 import { Copies, PutAway } from './Archive';
 import { Quail } from './Quail';
 import { StatusLine } from './StatusLine';
@@ -38,7 +38,7 @@ export default function Today() {
       <header className="bar">
         <p className="bar__name">Day book</p>
         <p className="bar__year">{yearLine(now)}</p>
-        <WatchReading timer={b.timer} />
+        <TimeLeft timer={b.timer} />
         <button className="btn bar__only" type="button" onClick={() => setOnlyThis(!onlyThis)}>
           {onlyThis ? 'Bring the rest back' : 'Show only one thing'}
         </button>
@@ -67,7 +67,7 @@ export default function Today() {
           </div>
 
           <TheOne task={front} hasLater={later.length > 0} />
-          <Watch timer={b.timer} chime={b.chime} />
+          <Clock timer={b.timer} chime={b.chime} />
 
           {!onlyThis && front && (
             <section className="desk__rest" aria-labelledby="rest-title">

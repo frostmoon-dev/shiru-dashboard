@@ -23,6 +23,8 @@ export interface Thought {
 export interface Timer {
   endsAt: number | null;
   left: number | null;
+  /** The whole length it was set for. 0 in books saved before the digital clock, which did not keep it. */
+  total: number;
 }
 export interface Book {
   v: 1;
@@ -52,7 +54,8 @@ const isTask = (t: unknown): t is Task =>
   (t.where === 'today' || t.where === 'later') &&
   (t.done === null || (typeof t.done === 'string' && !Number.isNaN(Date.parse(t.done))));
 const isThought = (t: unknown): t is Thought => isObject(t) && text(t.id) && text(t.text);
-const isTimer = (t: unknown): t is Timer | null => t === null || (isObject(t) && numberOrNull(t.endsAt) && numberOrNull(t.left));
+const isTimer = (t: unknown): t is Omit<Timer, 'total'> & { total?: number } =>
+  isObject(t) && numberOrNull(t.endsAt) && numberOrNull(t.left) && (t.total === undefined || Number.isFinite(t.total));
 
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
@@ -64,8 +67,10 @@ export function parseBook(raw: string): Book | null {
   }
   if (!isObject(x) || x.v !== 1 || typeof x.chime !== 'boolean') return null;
   if (!Array.isArray(x.tasks) || !x.tasks.every(isTask)) return null;
-  if (!Array.isArray(x.thoughts) || !x.thoughts.every(isThought) || !isTimer(x.timer)) return null;
-  return { v: 1, tasks: x.tasks, thoughts: x.thoughts, timer: x.timer, chime: x.chime };
+  if (!Array.isArray(x.thoughts) || !x.thoughts.every(isThought)) return null;
+  if (x.timer !== null && !isTimer(x.timer)) return null;
+  const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
+  return { v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime };
 }
 
 function load(): Snapshot {
@@ -196,7 +201,7 @@ export const book = {
     );
   },
 
-  /* ---------- The watch ---------- */
+  /* ---------- The clock ---------- */
   setTimer(timer: Timer | null) {
     commit({ ...snap.book, timer });
   },
@@ -207,7 +212,7 @@ export const book = {
   /* ---------- The whole book ---------- */
   undo() {
     const back = snap.status?.undo;
-    // the watch and its chime keep going: undo is about the lists
+    // the clock and its chime keep going: undo is about the lists
     if (back) commit({ ...back, timer: snap.book.timer, chime: snap.book.chime }, 'Taken back.');
   },
   hush() {
