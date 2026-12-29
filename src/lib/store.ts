@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { foodSummary, kcal, kg, type Body, type Food, type Weight } from './body';
 import { dayKey } from './dates';
 import type { Birth } from './sky';
+import { STATUSES, type Project, type Repo } from './projects';
 import { RM, summary, type Bill, type Money, type Spend } from './money';
 
 /** Three at most on the desk: the one in front and two waiting. */
@@ -40,6 +41,8 @@ export interface Book {
   body: Body;
   /** Null until the person draws their chart. */
   birth: Birth | null;
+  /** In the person's own order: the first one being worked on is the one in front. */
+  projects: Project[];
 }
 interface Snapshot {
   book: Book;
@@ -57,6 +60,7 @@ const EMPTY: Book = {
   money: null,
   body: { goal: null, limit: null, weights: [], foods: [] },
   birth: null,
+  projects: [],
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -121,6 +125,19 @@ const isBirth = (b: unknown): b is Birth =>
   Math.abs(Number(b.place.lng)) <= 180 &&
   isZone(b.place.zone);
 
+const isProject = (p: unknown): p is Project =>
+  isObject(p) &&
+  text(p.id) &&
+  text(p.name) &&
+  text(p.step) &&
+  typeof p.status === 'string' &&
+  Object.hasOwn(STATUSES, p.status) &&
+  // these become links, so a copy brought back may hold nothing but web addresses
+  typeof p.link === 'string' &&
+  /^(https?:\/\/.*)?$/.test(p.link) &&
+  (p.repo === null || (typeof p.repo === 'string' && /^[\w.-]+\/[\w.-]+$/.test(p.repo))) &&
+  (p.pushed === null || isDate(p.pushed));
+
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
   let x: unknown;
@@ -139,9 +156,11 @@ export function parseBook(raw: string): Book | null {
   if (!isBody(body)) return null;
   const birth = x.birth ?? null;
   if (birth !== null && !isBirth(birth)) return null;
+  const projects = x.projects ?? [];
+  if (!Array.isArray(projects) || !projects.every(isProject)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
-  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth };
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth, projects };
 }
 
 function load(): Snapshot {
@@ -217,6 +236,10 @@ const withMoney = (change: (m: Money) => Partial<Money>): Book => {
   return m ? { ...snap.book, money: { ...m, ...change(m) } } : snap.book;
 };
 const withBody = (change: (b: Body) => Partial<Body>): Book => ({ ...snap.book, body: { ...snap.book.body, ...change(snap.book.body) } });
+const withProject = (id: string, change: Partial<Project>): Book => ({
+  ...snap.book,
+  projects: snap.book.projects.map((p) => (p.id === id ? { ...p, ...change } : p)),
+});
 const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
 
 export const book = {
@@ -377,6 +400,35 @@ export const book = {
   /* ---------- Sky ---------- */
   setBirth(birth: Birth | null) {
     commit({ ...snap.book, birth }, birth ? 'Your chart is drawn.' : 'Forgotten.', true);
+  },
+
+  /* ---------- Projects ---------- */
+  addProjects(added: Project[]) {
+    const say = added.length === 1 ? `${added[0]!.name} is here now.` : `${added.length} projects are here now.`;
+    commit({ ...snap.book, projects: [...snap.book.projects, ...added] }, say, true);
+  },
+  changeProject(id: string, change: Partial<Project>, say: string) {
+    commit(withProject(id, change), say, true);
+  },
+  restProject(id: string) {
+    commit(withProject(id, { status: 'resting' }), 'Resting. It will keep.', true);
+  },
+  frontProject(id: string) {
+    const next = withProject(id, { status: 'working' }).projects;
+    commit({ ...snap.book, projects: [...next.filter((p) => p.id === id), ...next.filter((p) => p.id !== id)] }, 'In front now.', true);
+  },
+  removeProject(id: string) {
+    commit(
+      { ...snap.book, projects: snap.book.projects.filter((p) => p.id !== id) },
+      'Removed from here. Nothing on GitHub changed.',
+      true,
+    );
+  },
+  /** Brings the last-worked-on dates up to date, without a word. */
+  dateProjects(repos: Repo[]) {
+    const pushed = new Map(repos.map((r) => [r.repo, r.pushed]));
+    const projects = snap.book.projects.map((p) => ({ ...p, pushed: (p.repo && pushed.get(p.repo)) || p.pushed }));
+    if (projects.some((p, i) => p.pushed !== snap.book.projects[i]!.pushed)) commit({ ...snap.book, projects });
   },
 
   /* ---------- The whole book ---------- */

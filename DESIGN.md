@@ -30,6 +30,9 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | The sky is worked out on the device | Birth details are never sent anywhere, and there is no service to stop working |
 | Positions and meanings are kept apart | Positions are astronomy, to a hundredth of a degree; meanings are tradition, and the page says so |
 | The moon is drawn | It shows how much is lit now. It is a reading, not a picture |
+| One project in front | Coming back is easier when one is already chosen and has left a note |
+| Resting, never abandoned | A paused project is not a failure |
+| GitHub projects are picked, not poured in | A list of everything is clutter; the rest can wait on GitHub |
 | Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |

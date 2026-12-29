@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 
 const base = process.argv.slice(2);
-const runs = [['--test', '--test-reporter=dot', 'scripts/money-sums.test.mjs', 'scripts/body-sums.test.mjs', 'scripts/sky-sums.test.mjs'], ['scripts/today.mjs', ...base], ['scripts/money.mjs', ...base], ['scripts/weight.mjs', ...base], ['scripts/sky.mjs', ...base]];
+const runs = [['--test', '--test-reporter=dot', 'scripts/money-sums.test.mjs', 'scripts/body-sums.test.mjs', 'scripts/sky-sums.test.mjs', 'scripts/projects-sums.test.mjs'], ['scripts/today.mjs', ...base], ['scripts/money.mjs', ...base], ['scripts/weight.mjs', ...base], ['scripts/sky.mjs', ...base], ['scripts/projects.mjs', ...base]];
 const codes = await Promise.all(
   runs.map(
     (args) =>
