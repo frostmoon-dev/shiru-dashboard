@@ -1,28 +1,9 @@
 // Clicks through every control on the Today page at three widths, then scans it with axe.
 // Usage: npm run build, npm run preview, then: npm test [-- http://localhost:4321]
-import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync } from 'node:fs';
-const require = createRequire(import.meta.url);
-// Uses the machine's Playwright; add it as a devDependency to run this elsewhere.
-const { chromium } = require('playwright');
-const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+import { readFileSync } from 'node:fs';
+import { base, runAll } from './harness.mjs';
 
-const base = process.argv[2] ?? 'http://localhost:4321';
-mkdirSync('tmp-shots', { recursive: true });
-const browser = await chromium.launch();
-const results = [];
-
-async function run(width, height) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, acceptDownloads: true, timezoneId: 'Asia/Kuala_Lumpur', locale: width < 600 ? 'en-US' : 'en-GB' });
-  const page = await context.newPage();
-  page.setDefaultTimeout(4000);
-  await page.clock.install({ time: new Date('2026-12-29T10:00:00+08:00') });
-  const problems = [];
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
-  page.on('pageerror', (e) => problems.push(e.message));
-  const ok = (name, pass, detail = '') => results.push({ width, name, pass: Boolean(pass), detail });
-  const button = (name, scope = page) => scope.getByRole('button', { name });
-  const says = async (words) => (await page.locator('.status p').innerText()) === words;
+await runAll(async ({ width, context, page, ok, button, says, scan, problems }) => {
   const front = () => page.locator('.one__task').innerText();
   const later = page.locator('.wall__later');
   const thoughts = page.locator('.wall__quail');
@@ -33,36 +14,6 @@ async function run(width, height) {
     await page.getByLabel('What needs doing?').fill(title);
     await page.getByLabel('First small step').fill(step);
     await page.locator('.form--add button').click();
-  };
-  const scan = async (name) => {
-    // measured standing still: words that are still fading in have no fair contrast
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
-    await page.evaluate(axe);
-    const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
-    ok(`axe: ${name}`, found.violations.length === 0, found.violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].failureSummary}`).join(' | '));
-    const layout = await page.evaluate(() => ({
-      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      small: [...document.querySelectorAll('button, summary, label:has([type=checkbox]), .field input')]
-        .filter((e) => e.checkVisibility() && !e.closest('.visually-hidden'))
-        .map((e) => [e.textContent, e.getBoundingClientRect()])
-        .filter(([, r]) => r.height < 43.9 || r.width < 43.9)
-        .map(([t, r]) => `${t} ${r.width}x${r.height}`),
-    }));
-    // at the top of the page nothing pressable may sit under the quail
-    const covered = await page.evaluate(() => {
-      window.scrollTo(0, 0);
-      const q = document.querySelector('.quail').getBoundingClientRect();
-      return [...document.querySelectorAll('.one button, .clock button, .clock label')]
-        .filter((e) => {
-          const r = e.getBoundingClientRect();
-          return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top;
-        })
-        .map((e) => e.textContent);
-    });
-    ok(`the quail covers no button: ${name}`, covered.length === 0, covered.join(', '));
-    ok(`no sideways scroll: ${name}`, layout.over <= 0, String(layout.over));
-    ok(`targets are 44px: ${name}`, layout.small.length === 0, layout.small.join(', '));
-    await page.screenshot({ path: `tmp-shots/${name}-${width}.png`, fullPage: true });
   };
 
   await page.goto(base, { waitUntil: 'load' });
@@ -243,13 +194,4 @@ async function run(width, height) {
   await add('Still works');
   ok('and the page still works', (await front()) === 'Still works');
   await context.close();
-}
-
-const sizes = [[1280, 800], [768, 1024], [390, 844]];
-const runs = await Promise.allSettled(sizes.map((s) => run(...s)));
-runs.forEach((r, i) => r.status === 'rejected' && results.push({ width: sizes[i][0], name: 'run stopped', pass: false, detail: r.reason.message }));
-await browser.close();
-const failed = results.filter((r) => !r.pass);
-failed.forEach((r) => console.log(`FAIL [${r.width}] ${r.name}  ${r.detail}`));
-console.log(`${results.length - failed.length} of ${results.length} passed`);
-process.exitCode = failed.length ? 1 : 0;
+});

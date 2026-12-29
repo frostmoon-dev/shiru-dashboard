@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { dayKey } from './dates';
+import { RM, summary, type Bill, type Money, type Spend } from './money';
 
 /** Three at most on the desk: the one in front and two waiting. */
 export const TODAY_LIMIT = 3;
@@ -32,6 +33,8 @@ export interface Book {
   thoughts: Thought[];
   timer: Timer | null;
   chime: boolean;
+  /** Null until it is set up, and in books saved before the Money page. */
+  money: Money | null;
 }
 interface Snapshot {
   book: Book;
@@ -40,7 +43,7 @@ interface Snapshot {
   storage: 'ok' | 'blocked' | 'unreadable';
 }
 
-const EMPTY: Book = { v: 1, tasks: [], thoughts: [], timer: null, chime: true };
+const EMPTY: Book = { v: 1, tasks: [], thoughts: [], timer: null, chime: true, money: null };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const text = (x: unknown) => typeof x === 'string';
@@ -57,6 +60,22 @@ const isThought = (t: unknown): t is Thought => isObject(t) && text(t.id) && tex
 const isTimer = (t: unknown): t is Omit<Timer, 'total'> & { total?: number } =>
   isObject(t) && numberOrNull(t.endsAt) && numberOrNull(t.left) && (t.total === undefined || Number.isFinite(t.total));
 
+const wholeSen = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
+const isDate = (x: unknown) => typeof x === 'string' && !Number.isNaN(Date.parse(x));
+const isBill = (b: unknown): b is Bill =>
+  isObject(b) && text(b.id) && text(b.name) && wholeSen(b.amount) && (b.paid === null || isDate(b.paid));
+const isSpend = (s: unknown): s is Spend => isObject(s) && text(s.id) && wholeSen(s.amount) && text(s.note) && isDate(s.at);
+const isMoney = (m: unknown): m is Money =>
+  isObject(m) &&
+  wholeSen(m.income) &&
+  Number.isInteger(m.payday) &&
+  (m.payday as number) >= 1 &&
+  (m.payday as number) <= 31 &&
+  Array.isArray(m.bills) &&
+  m.bills.every(isBill) &&
+  Array.isArray(m.spends) &&
+  m.spends.every(isSpend);
+
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
   let x: unknown;
@@ -69,8 +88,11 @@ export function parseBook(raw: string): Book | null {
   if (!Array.isArray(x.tasks) || !x.tasks.every(isTask)) return null;
   if (!Array.isArray(x.thoughts) || !x.thoughts.every(isThought)) return null;
   if (x.timer !== null && !isTimer(x.timer)) return null;
+  const money = x.money ?? null;
+  if (money !== null && !isMoney(money)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
-  return { v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime };
+  // x first: a tab still running an older version passes on what it does not know, instead of dropping it
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money };
 }
 
 function load(): Snapshot {
@@ -141,6 +163,10 @@ const toFront = (b: Book, id: string): Book => ({
   ...b,
   tasks: [...b.tasks.filter((t) => t.id === id), ...b.tasks.filter((t) => t.id !== id)],
 });
+const withMoney = (change: (m: Money) => Partial<Money>): Book => {
+  const m = snap.book.money;
+  return m ? { ...snap.book, money: { ...m, ...change(m) } } : snap.book;
+};
 const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
 
 export const book = {
@@ -207,6 +233,59 @@ export const book = {
   },
   setChime(chime: boolean) {
     commit({ ...snap.book, chime });
+  },
+
+  /* ---------- Money ---------- */
+  setIncome(income: number, payday: number) {
+    const old = snap.book.money;
+    commit(
+      { ...snap.book, money: { bills: old?.bills ?? [], spends: old?.spends ?? [], income, payday } },
+      old ? 'Changed.' : 'Ready. Add your bills and savings next.',
+      old !== null,
+    );
+  },
+  addBill(name: string, amount: number) {
+    const bill: Bill = { id: crypto.randomUUID(), name, amount, paid: null };
+    commit(
+      withMoney((m) => ({ bills: [...m.bills, bill] })),
+      `${RM(amount)} set aside for ${name}.`,
+      true,
+    );
+  },
+  editBill(id: string, name: string, amount: number) {
+    commit(
+      withMoney((m) => ({ bills: m.bills.map((b) => (b.id === id ? { ...b, name, amount } : b)) })),
+      'Changed.',
+      true,
+    );
+  },
+  removeBill(id: string) {
+    commit(
+      withMoney((m) => ({ bills: m.bills.filter((b) => b.id !== id) })),
+      'Removed.',
+      true,
+    );
+  },
+  tickBill(id: string, done: boolean) {
+    const paid = done ? new Date().toISOString() : null;
+    commit(
+      withMoney((m) => ({ bills: m.bills.map((b) => (b.id === id ? { ...b, paid } : b)) })),
+      done ? 'Paid.' : 'Not paid yet.',
+      true,
+    );
+  },
+  spend(amount: number, note: string) {
+    const spend: Spend = { id: crypto.randomUUID(), amount, note, at: new Date().toISOString() };
+    const next = withMoney((m) => ({ spends: [...m.spends, spend] }));
+    const safe = next.money ? summary(next.money, new Date()).safe : 0;
+    commit(next, `${RM(amount)} written down. ${safe < 0 ? `${RM(safe)} over.` : `${RM(safe)} left.`}`, true);
+  },
+  unspend(id: string) {
+    commit(
+      withMoney((m) => ({ spends: m.spends.filter((s) => s.id !== id) })),
+      'Removed.',
+      true,
+    );
   },
 
   /* ---------- The whole book ---------- */
