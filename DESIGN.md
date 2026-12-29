@@ -23,6 +23,7 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |
 | Unfinished tasks simply stay | A new day starts without a telling-off |
+| Only pictures that do a job: butterfly, watch, quail | Teha found the rose cut-out cluttering; decoration competes with the task |
 | Newsprint under the lists | shiru-site's rule: things hang on wallpaper, words sit on newsprint |
 | Buttons left of the watch on narrow screens | The quail stands on the right and may not cover one |
 

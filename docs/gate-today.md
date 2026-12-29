@@ -43,7 +43,7 @@
 | R-13 glow | PASS | None |
 | R-14 cards | PASS | One card, for the one thing |
 | R-19 animation | PASS | Four movements, each with its meaning in `DESIGN.md`; none runs by itself |
-| R-22 illustration | PASS | Butterfly, watch and quail each do a job; the roses are shiru-site's motif |
+| R-22 illustration | PASS | Butterfly, watch and quail each do a job; nothing is there only to decorate |
 
 ## Quality locks
 

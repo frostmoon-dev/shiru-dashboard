@@ -337,13 +337,6 @@ main:focus {
   align-items: baseline;
   gap: var(--space-half) var(--space-3);
 }
-.desk__roses {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 260px;
-  pointer-events: none;
-}
 .one {
   position: relative;
   grid-column: 1;
@@ -630,9 +623,6 @@ summary:hover {
   }
   .bar__time {
     grid-area: 2 / 2;
-  }
-  .desk__roses {
-    width: 150px;
   }
   .desk__date {
     display: block;
