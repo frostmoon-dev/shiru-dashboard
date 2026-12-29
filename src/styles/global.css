@@ -41,7 +41,8 @@ ul {
   padding: 0;
 }
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-display);
   font-weight: 400;
   line-height: var(--leading-tight);
@@ -309,7 +310,8 @@ main:focus {
 }
 .bar__pages {
   display: flex;
-  gap: var(--space-2);
+  /* the first name lines up with the page, though its target begins before it */
+  margin-left: -6px;
 }
 .bar__pages a {
   display: inline-flex;
@@ -317,6 +319,7 @@ main:focus {
   justify-content: center;
   min-width: var(--touch);
   min-height: var(--touch);
+  padding-inline: 6px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -464,7 +467,8 @@ main:focus {
   pointer-events: none;
   filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.35));
 }
-.one .label {
+/* clear of the butterfly */
+.one:has(.one__butterfly) .label {
   padding-right: 96px;
 }
 /* only when something is finished, once: it leaves the paper, circles, and comes back to its pin */
@@ -586,6 +590,46 @@ main:focus {
   height: 60px;
   background: url('../assets/torn-paper.webp') 0 0 / 1200px 60px repeat-x;
   pointer-events: none;
+}
+.places .link {
+  text-align: left;
+}
+.moon__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-1);
+}
+.moon {
+  flex: none;
+}
+.moon__dark {
+  fill: var(--plaster);
+  stroke: var(--olive);
+}
+.moon__lit {
+  fill: var(--bone);
+}
+.panel__next {
+  margin-top: var(--space-3);
+}
+.places-now {
+  display: grid;
+  gap: var(--space-half);
+}
+.places-now div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+}
+.places-now dd {
+  margin: 0;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wall__note {
+  grid-column: 1 / -1;
+  max-width: 66ch;
+  font-size: var(--text-small);
 }
 .again {
   display: flex;
@@ -738,7 +782,6 @@ summary:hover {
   }
   .bar__pages {
     grid-column: 1 / -1;
-    gap: 0 var(--space-2);
   }
   /* beside the button there is room for one: while a countdown runs, that is the one */
   .bar:has(.bar__time) .bar__year {

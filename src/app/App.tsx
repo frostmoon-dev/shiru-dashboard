@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { yearLine } from '../lib/dates';
 import { download, unreadableCopy, useBook } from '../lib/store';
 import { Copies } from './Copies';
@@ -9,10 +9,19 @@ import WeightPage from '../weight/WeightPage';
 import { TimeLeft } from '../today/Clock';
 import Today from '../today/Today';
 
+const NotLoaded = () => (
+  <p className="opening" role="alert">
+    This page did not load. Check your connection, then refresh. Nothing you wrote is lost.
+  </p>
+);
+// The planets are a lot of arithmetic, so they come over only when this page is opened.
+const SkyPage = lazy(() => import('../sky/SkyPage').catch(() => ({ default: NotLoaded })));
+
 const PAGES = [
   { href: '/', name: 'Today', title: 'Today, in the day book' },
   { href: '/money/', name: 'Money', title: 'Money, in the day book' },
   { href: '/weight/', name: 'Weight', title: 'Weight, in the day book' },
+  { href: '/sky/', name: 'Sky', title: 'Sky, in the day book' },
 ] as const;
 const pageAt = (path: string) => PAGES.find((p) => p.href !== '/' && path.startsWith(p.href.slice(0, -1))) ?? PAGES[0];
 
@@ -97,6 +106,17 @@ export default function App() {
         {page.name === 'Today' && <Today now={now} only={only} />}
         {page.name === 'Money' && <MoneyPage now={now} />}
         {page.name === 'Weight' && <WeightPage now={now} />}
+        {page.name === 'Sky' && (
+          <Suspense
+            fallback={
+              <p className="opening" role="status">
+                Looking up.
+              </p>
+            }
+          >
+            <SkyPage now={now} />
+          </Suspense>
+        )}
       </main>
 
       {!only && <Copies />}

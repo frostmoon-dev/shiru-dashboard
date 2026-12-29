@@ -10,6 +10,7 @@ export function Field(props: {
   name: string;
   start?: string;
   mode?: 'decimal' | 'numeric';
+  type?: 'date' | 'time';
   hint?: string;
   /** For a form that opens in place of the button just pressed. */
   focus?: boolean;
@@ -22,6 +23,7 @@ export function Field(props: {
       <input
         id={props.id}
         name={props.name}
+        type={props.type}
         defaultValue={props.start}
         inputMode={props.mode}
         autoFocus={props.focus}

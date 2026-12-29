@@ -27,6 +27,9 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | The weight chart shows dots and a trend | One heavy day is mostly water; the line keeps it in proportion |
 | Nothing works out a calorie number | The person sets one or goes without. A very low number, or a very quick loss, gets one calm sentence about a doctor |
 | No streaks and no missed days | Weigh-ins come whenever the person likes, so there is nothing to miss |
+| The sky is worked out on the device | Birth details are never sent anywhere, and there is no service to stop working |
+| Positions and meanings are kept apart | Positions are astronomy, to a hundredth of a degree; meanings are tradition, and the page says so |
+| The moon is drawn | It shows how much is lit now. It is a reading, not a picture |
 | Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |
