@@ -406,6 +406,51 @@ main:focus {
 .sum ~ .form {
   margin-top: var(--space-3);
 }
+.chart {
+  margin-top: var(--space-2);
+}
+.chart svg {
+  width: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.chart text {
+  fill: var(--fg-muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+.chart__rule {
+  stroke: var(--fg);
+  stroke-opacity: 0.18;
+}
+.chart__goal {
+  stroke: var(--olive-dk);
+  stroke-dasharray: 2 5;
+}
+.chart__line {
+  fill: none;
+  stroke: var(--olive-dk);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart__dot {
+  fill: var(--bg);
+  stroke: var(--fg-muted);
+  stroke-width: 1.5;
+}
+.chart__dot.is-read {
+  fill: var(--fg);
+  stroke: var(--fg);
+}
+.chart__aside {
+  margin-block: var(--space-1) var(--space-2);
+}
+.chart__note {
+  margin-top: var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
 .one__sheet .form__actions {
   margin-top: var(--space-1);
 }
@@ -459,7 +504,8 @@ main:focus {
   background: var(--raised);
   --bg: var(--raised);
 }
-.clock__digits {
+.clock__digits,
+.digits {
   font-size: clamp(4rem, 2.6rem + 4vw, 5.75rem);
   font-weight: 700;
   line-height: 1;
@@ -469,7 +515,8 @@ main:focus {
 .clock__digits.is-paused {
   color: var(--muted);
 }
-.clock__half {
+.clock__half,
+.digits small {
   font-size: var(--step-1);
 }
 .clock__track {
@@ -539,6 +586,25 @@ main:focus {
   height: 60px;
   background: url('../assets/torn-paper.webp') 0 0 / 1200px 60px repeat-x;
   pointer-events: none;
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.again p {
+  width: 100%;
+  margin-top: var(--space-1);
+  font-size: var(--text-label);
+}
+.again .btn {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.wall__stack {
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
 }
 .wall section {
   display: grid;
@@ -670,11 +736,13 @@ summary:hover {
     grid-template-columns: 1fr auto;
     row-gap: 0;
   }
-  .bar__only {
-    grid-area: 1 / 2;
+  .bar__pages {
+    grid-column: 1 / -1;
+    gap: 0 var(--space-2);
   }
-  .bar__time {
-    grid-area: 2 / 2;
+  /* beside the button there is room for one: while a countdown runs, that is the one */
+  .bar:has(.bar__time) .bar__year {
+    display: none;
   }
   .desk__date {
     display: block;
@@ -692,6 +760,10 @@ summary:hover {
   /* four across, and still clear of the quail */
   .clock__buttons .btn {
     min-width: 48px;
+  }
+  /* room for its two lines, so reading the chart never moves the form below it */
+  .chart__note {
+    min-height: 3.2em;
   }
   .quail {
     right: var(--space-1);

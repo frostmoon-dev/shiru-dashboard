@@ -24,6 +24,9 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | The quail stands in the corner | On shiru-site it is the menu; here it takes a thought, so nothing in front has to be left |
 | Money shows one number first | "Can I spend this?" is the question; bills and savings are already taken off |
 | Over is said in words, never in red | "Over by" and what can be done, without a telling-off |
+| The weight chart shows dots and a trend | One heavy day is mostly water; the line keeps it in proportion |
+| Nothing works out a calorie number | The person sets one or goes without. A very low number, or a very quick loss, gets one calm sentence about a doctor |
+| No streaks and no missed days | Weigh-ins come whenever the person likes, so there is nothing to miss |
 | Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |

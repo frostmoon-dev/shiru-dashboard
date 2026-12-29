@@ -11,6 +11,7 @@ A personal planner for 2027, in the look of shiru-site: one thing at a time, on 
 - **The quail:** catches a stray thought from anywhere on the page.
 - **Show only one thing:** hides all but the paper and the clock.
 - **Money:** one number that is safe to spend, from payday to payday in RM, after bills and savings.
+- **Weight:** weigh-ins whenever, a chart with a trend line and a goal, and calories eaten today.
 - **Undo** for every change to the lists, and a copy of the whole book to download and bring back.
 
 ## Run it
@@ -20,13 +21,13 @@ npm install
 npm run dev
 ```
 
-`npm run build` checks the types and builds to `dist/`. With `npm run preview` running, `npm test` checks the money sums, clicks every control at three widths and scans each page with axe. It needs Playwright on the machine.
+`npm run build` checks the types and builds to `dist/`. With `npm run preview` running, `npm test` checks the sums, clicks every control at three widths and scans each page with axe. It needs Playwright on the machine.
 
 ## Where things are
 
 - `src/lib/store.ts`: everything that is saved, and every change that can be made to it.
-- `src/lib/money.ts`: the money sums, in whole sen, on their own so they can be tested.
+- `src/lib/money.ts`, `src/lib/body.ts`: the sums, on their own so they can be tested.
 - `src/app/`: what every page shares: the bar, the quail, the messages and the copies.
-- `src/today/`, `src/money/`: one folder for each page.
+- `src/today/`, `src/money/`, `src/weight/`: one folder for each page.
 - `src/styles/tokens.css`: colours, sizes and timings.
 - `DESIGN.md`: how it looks, moves and speaks, and why.
