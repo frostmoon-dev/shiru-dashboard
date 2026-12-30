@@ -332,6 +332,7 @@ a.link {
 }
 .bar__pages {
   display: flex;
+  flex-wrap: wrap;
   /* the first name lines up with the page, though its target begins before it */
   margin-left: -6px;
 }
@@ -679,6 +680,35 @@ a.link {
   padding-block: var(--space-2);
   background: var(--bg);
 }
+.one__more {
+  margin-top: var(--space-3);
+}
+.calm__actions {
+  margin-top: var(--space-2);
+}
+.wall__wide {
+  grid-column: 1 / -1;
+}
+.squares {
+  width: 100%;
+  max-width: 860px;
+}
+.squares text {
+  fill: var(--fg-muted);
+  font-size: var(--text-label);
+}
+.squares rect {
+  fill: transparent;
+  stroke: var(--olive-dk);
+}
+.squares .is-good {
+  fill: var(--sage);
+  stroke: var(--sage);
+  animation: settle var(--dur-base) var(--ease-out);
+}
+.squares .is-today {
+  stroke: var(--bone);
+}
 .again {
   display: flex;
   flex-wrap: wrap;
@@ -869,6 +899,16 @@ summary:hover {
   .form--add,
   .form--pair {
     grid-template-columns: 1fr;
+  }
+}
+
+/* small phones: six names still fit on one line */
+@media (max-width: 389px) {
+  .bar__pages {
+    margin-left: -3px;
+  }
+  .bar__pages a {
+    padding-inline: 3px;
   }
 }
 

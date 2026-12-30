@@ -33,6 +33,9 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | One project in front | Coming back is easier when one is already chosen and has left a note |
 | Resting, never abandoned | A paused project is not a failure |
 | GitHub projects are picked, not poured in | A list of everything is clutter; the rest can wait on GitHub |
+| Intentions, not goals | There is nothing to fail at; each has one tiny step that can be sent to Today |
+| Empty squares look like the paper they are on | A day without a mark is only a day: no gaps to feel, no streak to break |
+| The calm corner offers one thing | Choosing is the hard part, so the page does it |
 | Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |
@@ -44,7 +47,7 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 ## Values
 
 - **Colour:** olive-black page, bone words, blush paper, sage as the one accent. All in `src/styles/tokens.css`.
-- **Type:** Alice in Wonderland for page and section titles and the empty desk, 32px or larger (Teha's own choice; non-commercial use only, read-me included). Atkinson Hyperlegible Next for everything read, and for anything typed in, because the display face lacks many characters.
+- **Type:** Alice in Wonderland for page and section titles and the first words on an empty page, 32px or larger (Teha's own choice; non-commercial use only, read-me included). Atkinson Hyperlegible Next for everything read, and for anything typed in, because the display face lacks many characters.
 - **Shape:** square corners. Shadows only under paper and cut-outs. No gradients, glows, chips or progress rings.
 - **Targets:** 44px at least. Focus is one 2px line; on an outlined button it thickens the edge.
 

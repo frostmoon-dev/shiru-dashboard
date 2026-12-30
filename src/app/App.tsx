@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { yearLine } from '../lib/dates';
+import { planYear, yearLine } from '../lib/dates';
 import { download, unreadableCopy, useBook } from '../lib/store';
 import { Copies } from './Copies';
 import { Quail } from './Quail';
@@ -7,6 +7,7 @@ import { StatusLine } from './StatusLine';
 import MoneyPage from '../money/MoneyPage';
 import ProjectsPage from '../projects/ProjectsPage';
 import WeightPage from '../weight/WeightPage';
+import YearPage from '../year/YearPage';
 import { TimeLeft } from '../today/Clock';
 import Today from '../today/Today';
 
@@ -24,6 +25,7 @@ const PAGES = [
   { href: '/weight/', name: 'Weight', title: 'Weight, in the day book' },
   { href: '/sky/', name: 'Sky', title: 'Sky, in the day book' },
   { href: '/projects/', name: 'Projects', title: 'Projects, in the day book' },
+  { href: '/year/', name: 'Year', title: 'The year, in the day book' },
 ] as const;
 const pageAt = (path: string) => PAGES.find((p) => p.href !== '/' && path.startsWith(p.href.slice(0, -1))) ?? PAGES[0];
 
@@ -60,13 +62,16 @@ export default function App() {
     return () => window.removeEventListener('popstate', back);
   }, []);
 
-  const turnTo = (e: MouseEvent, to: (typeof PAGES)[number]) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
+  const show = (to: (typeof PAGES)[number]) => {
     if (to !== page) history.pushState(null, '', to.href);
     setPage(to);
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
+  };
+  const turnTo = (e: MouseEvent, to: (typeof PAGES)[number]) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    show(to);
   };
 
   return (
@@ -76,7 +81,7 @@ export default function App() {
           <nav className="bar__pages" aria-label="Day book">
             {PAGES.map((p) => (
               <a key={p.href} href={p.href} aria-current={p === page ? 'page' : undefined} onClick={(e) => turnTo(e, p)}>
-                {p.name}
+                {p.name === 'Year' ? planYear(now) : p.name}
               </a>
             ))}
           </nav>
@@ -109,6 +114,7 @@ export default function App() {
         {page.name === 'Money' && <MoneyPage now={now} />}
         {page.name === 'Weight' && <WeightPage now={now} />}
         {page.name === 'Projects' && <ProjectsPage />}
+        {page.name === 'Year' && <YearPage now={now} goToToday={() => show(PAGES[0])} />}
         {page.name === 'Sky' && (
           <Suspense
             fallback={

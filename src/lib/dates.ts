@@ -9,6 +9,9 @@ const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate
 
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY;
 
+/** The year being planned: 2027 first, and after it whichever year it is. */
+export const planYear = (d: Date) => Math.max(2027, d.getFullYear());
+
 export function yearLine(d: Date): string {
   const year = d.getFullYear();
   if (year < 2027) {
