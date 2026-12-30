@@ -3,6 +3,7 @@ import { foodSummary, kcal, kg, type Body, type Food, type Weight } from './body
 import { dayKey } from './dates';
 import type { Birth } from './sky';
 import { STATUSES, type Project, type Repo } from './projects';
+import type { Intention, Offer, Year } from './year';
 import { RM, summary, type Bill, type Money, type Spend } from './money';
 
 /** Three at most on the desk: the one in front and two waiting. */
@@ -43,6 +44,7 @@ export interface Book {
   birth: Birth | null;
   /** In the person's own order: the first one being worked on is the one in front. */
   projects: Project[];
+  year: Year;
 }
 interface Snapshot {
   book: Book;
@@ -61,6 +63,7 @@ const EMPTY: Book = {
   body: { goal: null, limit: null, weights: [], foods: [] },
   birth: null,
   projects: [],
+  year: { intentions: [], days: [] },
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -138,6 +141,14 @@ const isProject = (p: unknown): p is Project =>
   (p.repo === null || (typeof p.repo === 'string' && /^[\w.-]+\/[\w.-]+$/.test(p.repo))) &&
   (p.pushed === null || isDate(p.pushed));
 
+const isIntention = (i: unknown): i is Intention => isObject(i) && text(i.id) && text(i.words) && text(i.step);
+const isYear = (y: unknown): y is Year =>
+  isObject(y) &&
+  Array.isArray(y.intentions) &&
+  y.intentions.every(isIntention) &&
+  Array.isArray(y.days) &&
+  y.days.every((d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d));
+
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
   let x: unknown;
@@ -158,9 +169,11 @@ export function parseBook(raw: string): Book | null {
   if (birth !== null && !isBirth(birth)) return null;
   const projects = x.projects ?? [];
   if (!Array.isArray(projects) || !projects.every(isProject)) return null;
+  const year = x.year ?? EMPTY.year;
+  if (!isYear(year)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
-  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth, projects };
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth, projects, year };
 }
 
 function load(): Snapshot {
@@ -240,6 +253,7 @@ const withProject = (id: string, change: Partial<Project>): Book => ({
   ...snap.book,
   projects: snap.book.projects.map((p) => (p.id === id ? { ...p, ...change } : p)),
 });
+const withYear = (change: Partial<Year>): Book => ({ ...snap.book, year: { ...snap.book.year, ...change } });
 const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
 
 export const book = {
@@ -429,6 +443,31 @@ export const book = {
     const pushed = new Map(repos.map((r) => [r.repo, r.pushed]));
     const projects = snap.book.projects.map((p) => ({ ...p, pushed: (p.repo && pushed.get(p.repo)) || p.pushed }));
     if (projects.some((p, i) => p.pushed !== snap.book.projects[i]!.pushed)) commit({ ...snap.book, projects });
+  },
+
+  /* ---------- The year ---------- */
+  addIntention(words: string, step: string) {
+    const intentions = [...snap.book.year.intentions, { id: crypto.randomUUID(), words, step }];
+    commit(withYear({ intentions }), 'Kept for the year.', true);
+  },
+  changeIntention(id: string, words: string, step: string) {
+    commit(withYear({ intentions: snap.book.year.intentions.map((i) => (i.id === id ? { id, words, step } : i)) }), 'Changed.', true);
+  },
+  removeIntention(id: string) {
+    commit(withYear({ intentions: snap.book.year.intentions.filter((i) => i.id !== id) }), 'Removed.', true);
+  },
+  markDay(day: string, good: boolean) {
+    const others = snap.book.year.days.filter((d) => d !== day);
+    commit(withYear({ days: good ? [...others, day].sort() : others }), good ? 'A good day, filled in.' : 'Empty again.', true);
+  },
+  /** Puts what was picked in front on Today. If the desk is full, the last one waiting goes to Later to make room. */
+  takeUp(offer: Offer) {
+    const id = offer.task ?? crypto.randomUUID();
+    const made: Task[] = offer.task ? [] : [{ id, title: offer.words, step: offer.step, where: 'today', done: null }];
+    let next = toFront(patch({ ...snap.book, tasks: [...snap.book.tasks, ...made] }, id, { where: 'today' }), id);
+    const moved = onDesk(next)[TODAY_LIMIT];
+    if (moved) next = patch(next, moved.id, { where: 'later' });
+    commit(next, moved ? `Only this now. ${moved.title} is waiting in Later.` : 'Only this now.', true);
   },
 
   /* ---------- The whole book ---------- */

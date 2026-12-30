@@ -26,6 +26,8 @@ async function open(width, height) {
   const scan = async (name) => {
     // measured standing still: words that are still fading in have no fair contrast
     await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    // and from the top: further down, the page slides under the bar
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(axe);
     const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
     ok(`axe: ${name}`, found.violations.length === 0, found.violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].failureSummary}`).join(' | '));

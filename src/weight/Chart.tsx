@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useState, type PointerEvent } from 'react';
+import { useWidth } from '../app/useWidth';
 import { kg, type Point } from '../lib/body';
 import { shortDate } from '../lib/dates';
 
@@ -18,19 +19,8 @@ function rules(low: number, high: number) {
  * further down the page holds the same numbers as text.
  */
 export function Chart({ points, goal }: { points: Point[]; goal: number | null }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const { box, width } = useWidth();
   const [read, setRead] = useState<Point | null>(null);
-
-  // drawn at its real width, so the lettering keeps its size on every screen
-  useLayoutEffect(() => {
-    const el = box.current!;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
 
   const first = points[0]!;
   const last = points.at(-1)!;
