@@ -5,6 +5,7 @@ import { Copies } from './Copies';
 import { Quail } from './Quail';
 import { StatusLine } from './StatusLine';
 import MoneyPage from '../money/MoneyPage';
+import ProjectsPage from '../projects/ProjectsPage';
 import WeightPage from '../weight/WeightPage';
 import { TimeLeft } from '../today/Clock';
 import Today from '../today/Today';
@@ -22,6 +23,7 @@ const PAGES = [
   { href: '/money/', name: 'Money', title: 'Money, in the day book' },
   { href: '/weight/', name: 'Weight', title: 'Weight, in the day book' },
   { href: '/sky/', name: 'Sky', title: 'Sky, in the day book' },
+  { href: '/projects/', name: 'Projects', title: 'Projects, in the day book' },
 ] as const;
 const pageAt = (path: string) => PAGES.find((p) => p.href !== '/' && path.startsWith(p.href.slice(0, -1))) ?? PAGES[0];
 
@@ -106,6 +108,7 @@ export default function App() {
         {page.name === 'Today' && <Today now={now} only={only} />}
         {page.name === 'Money' && <MoneyPage now={now} />}
         {page.name === 'Weight' && <WeightPage now={now} />}
+        {page.name === 'Projects' && <ProjectsPage />}
         {page.name === 'Sky' && (
           <Suspense
             fallback={

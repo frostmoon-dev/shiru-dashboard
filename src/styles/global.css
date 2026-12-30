@@ -62,8 +62,9 @@ p,
 }
 button,
 summary,
-label:has(input[type='checkbox']),
-input[type='checkbox'] {
+label:has(input[type='checkbox'], input[type='radio']),
+input[type='checkbox'],
+input[type='radio'] {
   cursor: pointer;
 }
 :focus-visible {
@@ -132,12 +133,20 @@ main:focus {
   color: var(--fg);
   font-size: var(--text-label);
   line-height: 1.3;
+  text-decoration: none;
   transition:
     background-color var(--dur-quick) var(--ease-out),
     transform var(--dur-quick) var(--ease-out);
 }
 .btn:hover {
   background: color-mix(in oklch, var(--fg) 10%, var(--bg));
+}
+.btn:disabled,
+.btn:disabled:hover {
+  border-color: var(--edge);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: not-allowed;
 }
 .btn:active {
   background: color-mix(in oklch, var(--fg) 18%, var(--bg));
@@ -172,6 +181,10 @@ main:focus {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
+}
+a.link {
+  display: inline-flex;
+  align-items: center;
 }
 .link:hover {
   text-decoration-thickness: 2px;
@@ -246,6 +259,15 @@ main:focus {
   background: var(--fg);
   clip-path: polygon(8% 52%, 0 64%, 36% 96%, 100% 14%, 88% 4%, 34% 74%);
   opacity: 0;
+}
+.tick input[type='radio'],
+.tick input[type='radio']::before {
+  border-radius: 50%;
+  clip-path: none;
+}
+.tick input[type='radio']::before {
+  width: 12px;
+  height: 12px;
 }
 .tick input:checked::before {
   opacity: 1;
@@ -630,6 +652,32 @@ main:focus {
   grid-column: 1 / -1;
   max-width: 66ch;
   font-size: var(--text-small);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  padding: 0;
+  font-size: var(--text-label);
+}
+.choices--list {
+  display: grid;
+}
+.choices--list legend {
+  margin-bottom: var(--space-1);
+  font-size: inherit;
+}
+/* under a long list, the buttons stay in sight */
+.form__actions--stay {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-2);
+  background: var(--bg);
 }
 .again {
   display: flex;

@@ -13,6 +13,7 @@ A personal planner for 2027, in the look of shiru-site: one thing at a time, on 
 - **Money:** one number that is safe to spend, from payday to payday in RM, after bills and savings.
 - **Weight:** weigh-ins whenever, a chart with a trend line and a goal, and calories eaten today.
 - **Sky:** how today touches a birth chart, the moon, what is retrograde and what is coming, all worked out on the device.
+- **Projects:** the ones that matter now, picked from the public GitHub list, with one in front and its next small step.
 - **Undo** for every change to the lists, and a copy of the whole book to download and bring back.
 
 ## Run it
@@ -29,7 +30,8 @@ npm run dev
 - `src/lib/store.ts`: everything that is saved, and every change that can be made to it.
 - `src/lib/money.ts`, `src/lib/body.ts`, `src/lib/sky.ts`: the sums, on their own so they can be tested.
 - `src/app/`: what every page shares: the bar, the quail, the messages and the copies.
-- `src/today/`, `src/money/`, `src/weight/`, `src/sky/`: one folder for each page.
+- `src/today/`, `src/money/`, `src/weight/`, `src/sky/`, `src/projects/`: one folder for each page.
+- `src/lib/projects.ts`: what is asked of GitHub, and whose list it is (`OWNER`).
 - `src/lib/lore.ts`: what the positions traditionally mean, in words.
 - `src/assets/places.txt`: birthplaces from [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), made by `scripts/make-places.py`.
 - `src/styles/tokens.css`: colours, sizes and timings.
