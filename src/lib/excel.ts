@@ -1,6 +1,6 @@
 import read from 'read-excel-file/browser';
 import write from 'write-excel-file/browser';
-import { readLists, rowsFor, type Entry, type Hours, type SheetData } from './hours';
+import { listsOf, readLists, rowsFor, type Entry, type Hours, type SheetData } from './hours';
 
 /** Reads the person's own workbook. It never leaves the browser, and only the lists are kept from it. */
 export async function listsFrom(file: File) {
@@ -25,8 +25,8 @@ export async function excelFrom(h: Hours, entries: Entry[]): Promise<Blob> {
       return typeof value === 'number' ? { value, type: Number } : { value, type: String };
     }),
   );
-  return write([h.lists!.headings.map((value) => ({ value, type: String, ...heading })), ...rows], {
-    sheet: h.lists!.sheet.slice(0, 31),
+  return write([listsOf(h).headings.map((value) => ({ value, type: String, ...heading })), ...rows], {
+    sheet: listsOf(h).sheet.slice(0, 31),
     columns: WIDTHS.map((width) => ({ width })),
     stickyRowsCount: 1,
   }).toBlob();

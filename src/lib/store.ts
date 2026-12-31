@@ -169,6 +169,7 @@ const isLists = (l: unknown): l is Lists =>
   l.systems.length > 0 &&
   l.systems.every((s) => isObject(s) && text(s.name) && text(s.shown)) &&
   Array.isArray(l.regions) &&
+  l.regions.length > 0 &&
   l.regions.every((r) => isObject(r) && text(r.name) && text(r.code));
 const isHours = (h: unknown): h is Hours =>
   isObject(h) &&
@@ -180,6 +181,27 @@ const isHours = (h: unknown): h is Hours =>
   h.fullDay > 0 &&
   Array.isArray(h.entries) &&
   h.entries.every(isEntry);
+
+type SetUp = Pick<Hours, 'lists' | 'worker' | 'department' | 'home' | 'fullDay'>;
+/** Reads a private link's lists and details, written after the # so they are never sent to a server. Null if it is not whole. */
+export function setUpFrom(hash: string): SetUp | null {
+  try {
+    const bytes = Uint8Array.from(
+      atob(
+        hash
+          .replace(/^#lists=/, '')
+          .replaceAll('-', '+')
+          .replaceAll('_', '/'),
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    const { lists, worker, department, home, fullDay } = JSON.parse(new TextDecoder().decode(bytes));
+    const set = { lists, worker, department, home, fullDay };
+    return isLists(lists) && isHours({ ...set, entries: [] }) ? set : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
@@ -506,9 +528,8 @@ export const book = {
   },
 
   /* ---------- Hours ---------- */
-  setUpHours(set: Pick<Hours, 'lists' | 'worker' | 'department' | 'home' | 'fullDay'>) {
-    const begun = snap.book.hours.lists !== null;
-    commit(withHours(set), begun ? 'Changed.' : 'Ready.', begun);
+  setUpHours(set: SetUp, words = 'Changed.') {
+    commit(withHours(set), words, true);
   },
   logHours(added: Omit<Entry, 'id'>[]) {
     const entries = [...snap.book.hours.entries, ...added.map((e) => ({ id: crypto.randomUUID(), ...e }))];

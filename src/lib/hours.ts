@@ -1,4 +1,4 @@
-/** The work timesheet. Its lists come from the person's own Excel file and stay in the browser: none are in this repository. */
+/** The work timesheet. It starts with plain lists of its own. A workplace's exact ones stay in the browser: none are in this repository. */
 
 export interface Lists {
   /** The first sheet's name and the headings of its first thirteen columns, so the export looks like the original. */
@@ -23,7 +23,7 @@ export interface Entry {
 }
 export type Draft = Omit<Entry, 'id' | 'hours'> & { hours: string };
 export interface Hours {
-  /** Null until the Excel file has been read once. */
+  /** Null while the plain lists below are in use. */
   lists: Lists | null;
   worker: string;
   /** Who a day away is written for, and where. Empty in books from before these were asked. */
@@ -33,6 +33,39 @@ export interface Hours {
   fullDay: number;
   entries: Entry[];
 }
+
+const same = (names: string[]) => names.map((name) => ({ name, shown: name, code: '' }));
+/** What the form offers from the first visit, before any workplace's own wording. */
+export const PLAIN: Lists = {
+  sheet: 'Timesheet',
+  headings: [
+    'No',
+    'Category',
+    'System',
+    'System shown',
+    'Name',
+    'Requester',
+    'Date',
+    'DevOps number',
+    'What was done',
+    'Result',
+    'Hours',
+    'Region',
+    'Code',
+  ],
+  categories: [
+    'Questions and support',
+    'System changes and requests',
+    'Testing and checks',
+    'Regular meetings',
+    'Other meetings',
+    'Training and documents',
+    'Other, such as leave',
+  ],
+  systems: same(['Main system', 'Another system']),
+  regions: same(['Asia', 'Europe', 'North America', 'South America', 'Middle East and Africa']),
+};
+export const listsOf = (h: Pick<Hours, 'lists'>) => h.lists ?? PLAIN;
 
 export interface SheetData {
   sheet: string;
@@ -132,7 +165,7 @@ export function often(entries: Entry[], limit: number): Entry[] {
 export function blank(h: Hours, date: string): Draft {
   const last = h.entries.at(-1);
   const kept = (value: string | undefined, options: string[]) => (value && options.includes(value) ? value : '');
-  const l = h.lists!;
+  const l = listsOf(h);
   return {
     date,
     detail: '',
@@ -177,7 +210,7 @@ export const otherCategory = (l: Lists) => l.categories.findLast((c) => /^\W*oth
 
 /** One row for each entry, in the thirteen columns of the original. */
 export function rowsFor(h: Hours, entries: Entry[]) {
-  const l = h.lists!;
+  const l = listsOf(h);
   return byDay(entries)
     .flatMap((d) => d.entries)
     .map((e, i) => [
