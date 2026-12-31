@@ -26,6 +26,9 @@ export interface Hours {
   /** Null until the Excel file has been read once. */
   lists: Lists | null;
   worker: string;
+  /** Who a day away is written for, and where. Empty in books from before these were asked. */
+  department: string;
+  home: string;
   /** How many hours make a full day. */
   fullDay: number;
   entries: Entry[];
@@ -134,7 +137,7 @@ export function blank(h: Hours, date: string): Draft {
     date,
     detail: '',
     hours: '',
-    category: kept(last?.category, l.categories),
+    category: kept(last?.category, l.categories) || (suggestCategory(l, { detail: '', devops: '1' }) ?? ''),
     system:
       kept(
         last?.system,
@@ -149,6 +152,25 @@ export function blank(h: Hours, date: string): Draft {
     result: 'Completed',
   };
 }
+
+/** The person's own region: the one they chose, or the one that reads like Asia, or the first. */
+export const homeRegion = (h: Pick<Hours, 'home'>, l: Lists) =>
+  (l.regions.find((r) => r.name === h.home) ?? l.regions.find((r) => /asia|apac/i.test(r.name)) ?? l.regions[0]!).name;
+
+const MEETING = /\b(meetings?|morning check|stand-?up|daily|weekly|sync|catch-?up)\b/i;
+/**
+ * What the words of an entry say about its category: a repeating meeting is a regular one, and a ticket is a change to
+ * the system. Null when they say nothing, or when the file has no such category.
+ */
+export function suggestCategory(l: Lists, d: Pick<Draft, 'detail' | 'devops'>): string | null {
+  const like = (words: RegExp) => l.categories.find((c) => words.test(c)) ?? null;
+  if (MEETING.test(d.detail)) return like(/regular meeting/i);
+  if (d.devops.trim()) return like(/modification|changes?\b/i);
+  return null;
+}
+/** The region of a requester, as it was the last time something was written for them. */
+export const regionOf = (entries: Entry[], requester: string) =>
+  entries.findLast((e) => e.requester && e.requester.toLowerCase() === requester.trim().toLowerCase())?.region ?? null;
 
 /** The category for a day away: the one that calls itself "other", or else the last one. */
 export const otherCategory = (l: Lists) => l.categories.findLast((c) => /^\W*other\b(?! meeting)/i.test(c)) ?? l.categories.at(-1)!;
@@ -173,4 +195,21 @@ export function rowsFor(h: Hours, entries: Entry[]) {
       e.region,
       l.regions.find((r) => r.name === e.region)?.code ?? '',
     ]);
+}
+
+/**
+ * The rows as plain text for pasting into the original sheet, which keeps its own look that way. Only the columns from
+ * Category to Region: the number before them and the code after them are formulas there, and work themselves out.
+ */
+export function textFor(h: Hours, entries: Entry[]): string {
+  const cell = (value: string | number | Date) => {
+    if (value instanceof Date) return value.toISOString().slice(0, 10).replaceAll('-', '/');
+    if (typeof value === 'number') return String(value);
+    // a space keeps words that begin like a sum from becoming one
+    const text = /^[=+\-@]/.test(value) ? ` ${value}` : value;
+    return /[\t\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return rowsFor(h, entries)
+    .map((row) => row.slice(1, 12).map(cell).join('\t'))
+    .join('\r\n');
 }

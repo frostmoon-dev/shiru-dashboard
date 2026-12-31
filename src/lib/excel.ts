@@ -15,16 +15,14 @@ export async function listsFrom(file: File) {
 
 const WIDTHS = [6, 56, 12, 11, 34, 18, 13, 11, 47, 37, 11, 14, 20];
 
-/** The entries as an Excel file, laid out like the original: real dates, real numbers, and the same headings. */
+/** The entries as an Excel file, laid out like the original: the same headings, real dates, and plain numbers with no look of their own. */
 export async function excelFrom(h: Hours, entries: Entry[]): Promise<Blob> {
   const heading = { fontWeight: 'bold', wrap: true, alignVertical: 'center', backgroundColor: '#E4E4D4' } as const;
-  const top = { alignVertical: 'top' } as const;
   const rows = rowsFor(h, entries).map((row) =>
-    row.map((value, column) => {
+    row.map((value) => {
       if (value === '') return null;
-      if (value instanceof Date) return { value, type: Date, format: 'yyyy/m/d', ...top };
-      if (typeof value === 'number') return { value, type: Number, ...(column === 10 && { format: '0.00"h"' }), ...top };
-      return { value, type: String, wrap: column === 8 || column === 9, ...top };
+      if (value instanceof Date) return { value, type: Date, format: 'yyyy/m/d' };
+      return typeof value === 'number' ? { value, type: Number } : { value, type: String };
     }),
   );
   return write([h.lists!.headings.map((value) => ({ value, type: String, ...heading })), ...rows], {

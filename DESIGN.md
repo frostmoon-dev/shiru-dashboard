@@ -37,6 +37,8 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | Empty squares look like the paper they are on | A day without a mark is only a day: no gaps to feel, no streak to break |
 | The calm corner offers one thing | Choosing is the hard part, so the page does it |
 | The timesheet remembers what rarely changes | Region, category, requester and system stay from the last entry, so most entries are two fields |
+| Words choose the category and the requester chooses the region | Those are the rules the work goes by, so nobody has to remember them. It says when it has chosen, and never changes what was chosen by hand |
+| Copying leaves out the number and the code | They are formulas in the original sheet; plain text takes on that sheet's look |
 | Clearing asks first, unlike everything else | It takes out a whole month of work; the first answer offered also saves it as a file |
 | On phones the pages stay and the year scrolls away | Seven names need two lines, and the content needs the room |
 | Pages change without a reload | A reload would silence the bell of a running countdown |

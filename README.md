@@ -10,7 +10,7 @@ A personal planner for 2027, in the look of shiru-site: one thing at a time, on 
 - **The clock:** the time of day, or a countdown of 5, 15, 25 or 45 minutes with a bar and the time it ends.
 - **The quail:** catches a stray thought from anywhere on the page.
 - **Show only one thing:** hides all but the paper and the clock.
-- **Hours:** the work timesheet, with one-press entries, an Excel file laid out like the original, and a way to clear it. Its dropdown lists are read from that file in the browser, because none of them may be in this repository.
+- **Hours:** the work timesheet, with one-press entries, rows to copy straight into the original, an Excel file laid out like it, and a way to clear it. Its dropdown lists are read from that file in the browser, because none of them may be in this repository.
 - **Money:** one number that is safe to spend, from payday to payday in RM, after bills and savings.
 - **Weight:** weigh-ins whenever, a chart with a trend line and a goal, and calories eaten today.
 - **Sky:** how today touches a birth chart, the moon, what is retrograde and what is coming, all worked out on the device.

@@ -66,7 +66,7 @@ const EMPTY: Book = {
   birth: null,
   projects: [],
   year: { intentions: [], days: [] },
-  hours: { lists: null, worker: '', fullDay: 8, entries: [] },
+  hours: { lists: null, worker: '', department: '', home: '', fullDay: 8, entries: [] },
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -174,6 +174,8 @@ const isHours = (h: unknown): h is Hours =>
   isObject(h) &&
   (h.lists === null || isLists(h.lists)) &&
   text(h.worker) &&
+  text(h.department) &&
+  text(h.home) &&
   typeof h.fullDay === 'number' &&
   h.fullDay > 0 &&
   Array.isArray(h.entries) &&
@@ -201,7 +203,7 @@ export function parseBook(raw: string): Book | null {
   if (!Array.isArray(projects) || !projects.every(isProject)) return null;
   const year = x.year ?? EMPTY.year;
   if (!isYear(year)) return null;
-  const hours = x.hours ?? EMPTY.hours;
+  const hours = isObject(x.hours) ? { ...EMPTY.hours, ...x.hours } : EMPTY.hours;
   if (!isHours(hours)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
@@ -504,9 +506,9 @@ export const book = {
   },
 
   /* ---------- Hours ---------- */
-  setUpHours(lists: Lists, worker: string, fullDay: number) {
+  setUpHours(set: Pick<Hours, 'lists' | 'worker' | 'department' | 'home' | 'fullDay'>) {
     const begun = snap.book.hours.lists !== null;
-    commit(withHours({ lists, worker, fullDay }), begun ? 'Changed.' : 'Ready.', begun);
+    commit(withHours(set), begun ? 'Changed.' : 'Ready.', begun);
   },
   logHours(added: Omit<Entry, 'id'>[]) {
     const entries = [...snap.book.hours.entries, ...added.map((e) => ({ id: crypto.randomUUID(), ...e }))];

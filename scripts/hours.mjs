@@ -24,6 +24,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   };
   const fetchFile = async (name) => {
     const [d] = await Promise.all([page.waitForEvent('download'), button(name).click()]);
+    await d.saveAs(`tmp-shots/export-${width}.xlsx`);
     return { name: d.suggestedFilename(), rows: (await read(readFileSync(await d.path())))[0].data, sheet: (await read(readFileSync(await d.path())))[0].sheet };
   };
 
@@ -55,6 +56,8 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await field('Your full name').fill('Moth');
   ok('a name the file does not know is said', await page.getByText('This is not in the file’s list of names.').isVisible());
   await field('Your full name').fill('Moth Example');
+  ok('the region that reads like home is offered', (await paper.getByLabel('Your own region, for days away').inputValue()) === 'Asia');
+  await field('Your department').fill('DEPT');
   await field('Hours in a full day').fill('x');
   await button('Begin my timesheet').click();
   ok('hours must be hours', await page.getByText('Write hours like 8 or 8.5.').isVisible());
@@ -67,8 +70,8 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   // writing
   await button('Write it down').click();
   const refused = await paper.locator('.error').count();
-  ok('what is missing is marked', refused === 4 && (await page.evaluate(() => document.activeElement.name === 'detail')), String(refused));
-  ok('the dropdowns hold the file’s own words', (await field('Category').locator('option').count()) === 5 && (await field('Region').locator('option').allInnerTexts()).join() === 'Choose one,North,Asia,South');
+  ok('what is missing is marked', refused === 3 && (await page.evaluate(() => document.activeElement.name === 'detail')), String(refused));
+  ok('the dropdowns hold the file’s own words', (await field('Category').locator('option').count()) === 6 && (await field('Region').locator('option').allInnerTexts()).join() === 'Choose one,North,Asia,South');
   await button('Fill in: Sort the made-up report').click();
   ok('finished work can be filled in', (await field('What did you do?').inputValue()) === 'Sort the made-up report');
   await button('2 hours').click();
@@ -98,11 +101,35 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await page.waitForFunction(() => document.querySelector('.one [name=date]').value === '2026-12-29');
   ok('days with room can be gone to', await page.evaluate(() => document.activeElement.name === 'detail'));
 
+  // choosing for the person, and never over them
+  const category = field('Category');
+  await field('DevOps number, if any').fill('1');
+  ok('a ticket is a change to the system', (await category.inputValue()).startsWith('(2)') && (await paper.getByText('Chosen from your words.').isVisible()));
+  await field('What did you do?').fill('Weekly meeting');
+  ok('a repeating meeting is a regular one', (await category.inputValue()) === '(3) Regular meetings');
+  await category.selectOption({ index: 1 });
+  await field('What did you do?').fill('Weekly meeting again');
+  ok('what was chosen by hand stays', (await category.inputValue()) === '(1) Questions');
+  await field('Requester, if any').fill('');
+  await field('Region').selectOption('South');
+  await field('Requester, if any').fill('abc');
+  ok('a region chosen by hand stays too', (await field('Region').inputValue()) === 'South');
+  await field('Hours').fill('1');
+  await button('Write it down').click();
+  await button('Undo').click();
+  await field('Region').selectOption('Asia');
+  await page.reload();
+  await opened();
+  await field('Requester, if any').fill('');
+  await field('Requester, if any').fill('ABC');
+  ok('a requester brings their region', (await field('Region').inputValue()) === 'North' && (await paper.getByText('As last time for ABC.').isVisible()));
+  await field('Requester, if any').fill('');
+
   // away
   await paper.getByText('Away on Tue 29 Dec?').click();
   await button('Half leave').click();
   const half = (await entries()).at(-1);
-  ok('half a day away is half a day', half.hours === 4 && half.detail === 'Half leave' && half.category === '(4) Other (anything else)' && half.requester === '');
+  ok('half a day away is half a day', half.hours === 4 && half.detail === 'Half leave' && half.category === '(5) Other (anything else)' && half.requester === 'DEPT' && half.region === 'Asia');
   await scan('hours-full');
 
   // changing
@@ -130,6 +157,19 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   ok('its rows go by day', file.rows.length === 4 && first[6].toISOString().startsWith('2026-12-28') && first[8] === 'Morning check');
   ok('with real dates, numbers and codes', second[7] === 22300 && second[10] === 2 && second[3] === 'Lamp' && second[4] === 'Moth Example' && second[12] === 'X100', JSON.stringify(second));
 
+  const raw = await (await import('node:fs')).promises.readFile('tmp-shots/' + `export-${width}.xlsx`);
+  const styles = new TextDecoder().decode((await import('fflate')).unzipSync(raw)['xl/styles.xml']);
+  ok('hours are plain numbers', !/"h"|&quot;h/.test(styles));
+
+  // straight into the work file
+  await button('Copy the rows').click();
+  await page.getByText('Copied. In the work file').waitFor();
+  const pasted = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/).map((r) => r.split('\t'));
+  ok('the rows are copied, Category to Region', pasted.length === 3 && pasted.every((r) => r.length === 11) && pasted[1][5] === '2026/12/29' && pasted[1][9] === '2' && pasted[1][10] === 'North', JSON.stringify(pasted));
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }));
+  await button('Copy the rows').click();
+  ok('a browser that will not copy says so', await page.getByText('This browser would not let me copy.').waitFor().then(() => true, () => false));
+
   // months, and clearing
   await button('November 2026').click();
   ok('an empty month says so and offers nothing', (await wall.getByText('Nothing is written for this month.').isVisible()) && (await button('Download November 2026').isDisabled()));
@@ -149,10 +189,10 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   ok('even that can be undone', (await entries()).length === 4);
   await button('Clear every month').click();
   await button('Clear without a file').click();
-  ok('every month can be cleared, and the lists stay', (await entries()).length === 0 && (await page.evaluate(() => JSON.parse(localStorage.getItem('daybook:v1')).hours.lists.categories.length)) === 4);
+  ok('every month can be cleared, and the lists stay', (await entries()).length === 0 && (await page.evaluate(() => JSON.parse(localStorage.getItem('daybook:v1')).hours.lists.categories.length)) === 5);
 
   // name and lists
-  await button('Change my name or hours').click();
+  await button('Change my details').click();
   await wall.getByLabel('Hours in a full day').fill('8.5');
   await button('Save the change').click();
   ok('a full day can be changed', (await digits()) === '0 of 8.5 h');
@@ -161,12 +201,22 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await choose('Read the lists again', xlsx(good));
   await wall.getByLabel('Your full name').fill('Quail Example');
   await button('Save the change').click();
-  ok('the lists can be read again', await wall.getByText('Quail Example, 8.5 hours in a full day.').isVisible());
+  ok('the lists can be read again', await wall.getByText('Quail Example, DEPT, Asia. A full day is 8.5 hours.').isVisible());
 
   const out = asked.filter((a) => !a.startsWith(`GET ${base}/`) && !/^GET (data|blob):/.test(a));
   ok('nothing of it leaves the browser', out.length === 0 && !asked.some((a) => /Moth|Morning|22300/.test(a)), out.join(' | '));
   await page.setViewportSize({ width: 360, height: 740 });
   ok('a small phone fits it as well', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // a timesheet begun before the department and region were asked for
+  await page.evaluate(() => {
+    const book = JSON.parse(localStorage.getItem('daybook:v1'));
+    delete book.hours.department;
+    delete book.hours.home;
+    localStorage.setItem('daybook:v1', JSON.stringify(book));
+  });
+  await page.reload();
+  await opened();
+  ok('a timesheet from the first version still opens', await wall.getByText('Quail Example, Asia. A full day is 8.5 hours.').isVisible());
   await page.evaluate(() => {
     const { hours, ...old } = JSON.parse(localStorage.getItem('daybook:v1'));
     localStorage.setItem('daybook:v1', JSON.stringify(old));
