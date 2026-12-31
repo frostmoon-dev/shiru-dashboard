@@ -14,9 +14,9 @@
 | R-24 navigation | PASS | Seven pages, each real, each with an address of its own |
 | R-25 contrast | PASS | Axe clean |
 | R-26 controls | PASS | Every button, dropdown and field is used by the test and its result checked, the downloaded file included |
-| R-27 states | PASS | No file yet, reading, a wrong file, lists missing, nothing written, a full day, an empty month, a file that could not be made, a browser that will not copy, a timesheet from before the department was asked for |
+| R-27 states | PASS | A first visit with nothing set up, a name still missing, a link cut short, reading, a wrong file, lists missing, nothing written, a full day, an empty month, a file that could not be made, a browser that will not copy, a timesheet from before the department was asked for |
 | R-32 keyboard | PASS | The first mistake takes the cursor; forms give it back; Escape closes |
 | R-35 verified | PASS | Built, run, clicked through; no console errors |
-| R-36 claims | PASS | "The file stays on this device" is tested: no request carries any of it, and no other name from it is saved |
+| R-36 claims | PASS | That nothing leaves the browser is tested: no request carries any of it, and no other name from it is saved |
 | R-38 real content | PASS | The repository holds no list, name or code from the workbook |
 | R-39 semantics | PASS | Axe clean; native dropdowns, each field with a visible label and its error beside it |

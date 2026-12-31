@@ -599,8 +599,8 @@ function Settings({ hours }: { hours: Hours }) {
         {hours.worker ? 'Change my details' : 'Add my details'}
       </button>
       <p className="quiet">
-        {hours.lists ? 'The dropdowns use the wording of your work file.' : 'The dropdowns use plain wording.'} To match a newer work file,
-        read its lists. Your entries stay.
+        {hours.lists ? 'The dropdowns use the wording of your work file.' : 'The dropdowns use plain wording.'} To match a work file, read
+        its lists. Your entries stay.
       </p>
       <FilePicker label="Read lists from an Excel file" onRead={(lists, names) => setFresh({ lists, names })} />
     </section>
