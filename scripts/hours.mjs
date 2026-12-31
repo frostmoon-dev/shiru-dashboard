@@ -50,10 +50,10 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   ok('the arrow of a dropdown keeps the same room as its words', room.own === 'none' && room.arrow === `calc(100% - ${room.left})` && room.right >= 40, JSON.stringify(room));
 
   // no file, no questions: the form is there from the first visit
-  ok('it opens on the form', (await field('What did you do?').isVisible()) && (await digits()) === '0 of 8 h');
-  await field('What did you do?').fill('Weekly meeting');
+  ok('it opens on the form', (await field('Task detail').isVisible()) && (await digits()) === '0 of 8 h');
+  await field('Task detail').fill('Weekly meeting');
   await button('1 hours').click();
-  await field('Region').selectOption('Asia');
+  await field('Region/Area').selectOption('Asia');
   ok('plain lists choose for the person too', (await field('Category').inputValue()) === 'Regular meetings');
   await button('Write it down').click();
   ok('it is written without any set-up', (await digits()) === '1 of 8 h');
@@ -94,7 +94,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   ok('hours must be hours', await page.getByText('Write hours like 8 or 8.5.').isVisible());
   await wall.getByLabel('Hours in a full day', { exact: true }).fill('8');
   await button('Save my details').click();
-  ok('it begins empty, on today', (await digits()) === '0 of 8 h' && (await field('Day').inputValue()) === '2026-12-29');
+  ok('it begins empty, on today', (await digits()) === '0 of 8 h' && (await field('Date').inputValue()) === '2026-12-29');
   ok('only the lists are kept from the file', !(await page.evaluate(() => localStorage.getItem('daybook:v1'))).includes('Quail Example'));
   await scan('hours-new');
 
@@ -102,27 +102,27 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await button('Write it down').click();
   const refused = await paper.locator('.error').count();
   ok('what is missing is marked', refused === 3 && (await page.evaluate(() => document.activeElement.name === 'detail')), String(refused));
-  ok('the dropdowns hold the file’s own words', (await field('Category').locator('option').count()) === 6 && (await field('Region').locator('option').allInnerTexts()).join() === 'Choose one,North,Asia,South');
+  ok('the dropdowns hold the file’s own words', (await field('Category').locator('option').count()) === 6 && (await field('Region/Area').locator('option').allInnerTexts()).join() === 'Choose one,North,Asia,South');
   await button('Fill in: Sort the made-up report').click();
-  ok('finished work can be filled in', (await field('What did you do?').inputValue()) === 'Sort the made-up report');
+  ok('finished work can be filled in', (await field('Task detail').inputValue()) === 'Sort the made-up report');
   await button('2 hours').click();
   await field('Category').selectOption({ index: 1 });
-  await field('Region').selectOption('North');
+  await field('Region/Area').selectOption('North');
   await field('Requester, if any').fill('ABC');
-  await field('DevOps number, if any').fill('#22300');
+  await field('DevOps No, if any').fill('#22300');
   await button('Write it down').click();
   ok('it is written', (await digits()) === '2 of 8 h' && (await says('2 h on Tue 29 Dec: Sort the made-up report.')), await page.locator('.status p').innerText());
   ok('and no longer offered', (await button('Fill in: Sort the made-up report').count()) === 0);
-  ok('what rarely changes is kept, the rest is empty', (await field('Region').inputValue()) === 'North' && (await field('Requester, if any').inputValue()) === 'ABC' && (await field('What did you do?').inputValue()) === '' && (await field('Hours').inputValue()) === '' && (await field('How it went').inputValue()) === 'Completed');
+  ok('what rarely changes is kept, the rest is empty', (await field('Region/Area').inputValue()) === 'North' && (await field('Requester, if any').inputValue()) === 'ABC' && (await field('Task detail').inputValue()) === '' && (await field('Work hours').inputValue()) === '' && (await field('Result').inputValue()) === 'Completed');
   ok('ready for the next', await page.evaluate(() => document.activeElement.name === 'detail'));
   for (const date of ['2026-12-28', '2026-12-29']) {
-    await field('Day').fill(date);
-    await field('What did you do?').fill('Morning check');
-    await field('Hours').fill('0.5');
+    await field('Date').fill(date);
+    await field('Task detail').fill('Morning check');
+    await field('Work hours').fill('0.5');
     await button('Write it down').click();
   }
   ok('the day beside it follows', (await digits()) === '2.5 of 8 h');
-  await field('Day').fill('2026-12-28');
+  await field('Date').fill('2026-12-28');
   ok('another day shows its own', (await digits()) === '0.5 of 8 h' && (await panel.innerText()).includes('Mon 28 Dec'));
   await button('Write again: Morning check').click();
   ok('what comes back often takes one press', (await digits()) === '1 of 8 h');
@@ -134,26 +134,26 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
 
   // choosing for the person, and never over them
   const category = field('Category');
-  await field('DevOps number, if any').fill('1');
+  await field('DevOps No, if any').fill('1');
   ok('a ticket is a change to the system', (await category.inputValue()).startsWith('(2)') && (await paper.getByText('Chosen from your words.').isVisible()));
-  await field('What did you do?').fill('Weekly meeting');
+  await field('Task detail').fill('Weekly meeting');
   ok('a repeating meeting is a regular one', (await category.inputValue()) === '(3) Regular meetings');
   await category.selectOption({ index: 1 });
-  await field('What did you do?').fill('Weekly meeting again');
+  await field('Task detail').fill('Weekly meeting again');
   ok('what was chosen by hand stays', (await category.inputValue()) === '(1) Questions');
   await field('Requester, if any').fill('');
-  await field('Region').selectOption('South');
+  await field('Region/Area').selectOption('South');
   await field('Requester, if any').fill('abc');
-  ok('a region chosen by hand stays too', (await field('Region').inputValue()) === 'South');
-  await field('Hours').fill('1');
+  ok('a region chosen by hand stays too', (await field('Region/Area').inputValue()) === 'South');
+  await field('Work hours').fill('1');
   await button('Write it down').click();
   await button('Undo').click();
-  await field('Region').selectOption('Asia');
+  await field('Region/Area').selectOption('Asia');
   await page.reload();
   await opened();
   await field('Requester, if any').fill('');
   await field('Requester, if any').fill('ABC');
-  ok('a requester brings their region', (await field('Region').inputValue()) === 'North' && (await paper.getByText('As last time for ABC.').isVisible()));
+  ok('a requester brings their region', (await field('Region/Area').inputValue()) === 'North' && (await paper.getByText('As last time for ABC.').isVisible()));
   await field('Requester, if any').fill('');
 
   // away
@@ -165,12 +165,12 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
 
   // changing
   await panel.getByRole('button', { name: /^Change: Half leave/ }).click();
-  await panel.getByLabel('Hours', { exact: true }).fill('');
+  await panel.getByLabel('Work hours', { exact: true }).fill('');
   await panel.getByRole('button', { name: 'Save the change' }).click();
   ok('an entry cannot lose its hours', await panel.getByText('Write hours like 1 or 1.5.').isVisible());
   await page.keyboard.press('Escape');
   await panel.getByRole('button', { name: /^Change: Half leave/ }).click();
-  await panel.getByLabel('Hours', { exact: true }).fill('3.5');
+  await panel.getByLabel('Work hours', { exact: true }).fill('3.5');
   await panel.getByRole('button', { name: 'Save the change' }).click();
   ok('it can be changed', (await digits()) === '6 of 8 h');
   await panel.getByRole('button', { name: /^Remove: Half leave/ }).click();
@@ -193,18 +193,23 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   ok('hours are plain numbers', !/"h"|&quot;h/.test(styles));
 
   // straight into the work file
-  await button('Copy the rows').click();
+  await button('Copy all 13 columns').click();
   await page.getByText('Copied. In the work file').waitFor();
   const pasted = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/).map((r) => r.split('\t'));
-  ok('the rows are copied, Category to Region', pasted.length === 3 && pasted.every((r) => r.length === 11) && pasted[1][5] === '2026/12/29' && pasted[1][9] === '2' && pasted[1][10] === 'North', JSON.stringify(pasted));
+  const shown = await page.locator('.sheet tr').evaluateAll((all) => all.map((r) => [...r.children].map((c) => c.textContent)));
+  ok('the table has every column in the order of the sheet', shown[0].join() === 'No,Category,System,System (displayed),Worker full name,Requester,Date,DevOps No,Task detail,Result,Work hours,Region/Area,Task code' && shown.length === 4, shown[0].join());
+  const fits = await page.locator('.sheet').evaluate((e) => e.scrollWidth <= e.clientWidth);
+  ok('every column fits, or it says to slide', fits || (await page.getByText('Slide the table sideways').isVisible()));
+  ok('what is copied is what is shown', shown.slice(1).every((r, i) => r.slice(1).join('|') === pasted[i].slice(1).join('|')), JSON.stringify(shown));
+  ok('all thirteen columns are copied', pasted.length === 3 && pasted.every((r) => r.length === 13 && r[0] === '=ROW()-1' && r[4] === 'Moth Example' && r[9] && r[12]) && pasted[1][6] === '2026/12/29' && pasted[1][10] === '2' && pasted[1][11] === 'North', JSON.stringify(pasted));
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }));
-  await button('Copy the rows').click();
+  await button('Copy all 13 columns').click();
   ok('a browser that will not copy says so', await page.getByText('This browser would not let me copy.').waitFor().then(() => true, () => false));
 
   // months, and clearing
   await button('November 2026').click();
   ok('an empty month says so and offers nothing', (await wall.getByText('Nothing is written for this month.').isVisible()) && (await button('Download November 2026').isDisabled()));
-  await field('Day').fill('2026-11-30');
+  await field('Date').fill('2026-11-30');
   await button('Write again: Morning check').click();
   await page.getByRole('button', { name: 'December 2026', exact: true }).click();
   await button('Clear December 2026').click();
@@ -254,7 +259,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   });
   await page.reload();
   await opened();
-  ok('an older book still opens', await field('What did you do?').isVisible());
+  ok('an older book still opens', await field('Task detail').isVisible());
   ok('no console errors', problems.length === 0, problems.join(' | '));
   await context.close();
 });

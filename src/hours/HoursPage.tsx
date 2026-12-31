@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useEditing } from '../app/form';
 import { dayKey, shortDate } from '../lib/dates';
 import {
+  COLUMNS,
   blank,
   byDay,
   inMonth,
@@ -13,6 +14,7 @@ import {
   otherCategory,
   parseHours,
   regionOf,
+  rowsFor,
   suggestCategory,
   textFor,
   total,
@@ -258,6 +260,7 @@ function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryForm
     form.current?.querySelector<HTMLElement>('[name="detail"]')?.focus();
   };
   const requesters = [...new Set(hours.entries.map((e) => e.requester).filter(Boolean))];
+  const results = [...new Set(['Completed', 'In progress', ...hours.entries.map((e) => e.result).filter(Boolean)])];
   const select = (key: 'category' | 'region' | 'system', label: string, options: string[]) => (
     <Labelled label={label} error={errors[key]} hint={key === 'system' ? undefined : guessed[key]}>
       {(ids) => (
@@ -282,12 +285,24 @@ function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryForm
 
   return (
     <form className="form entry" noValidate ref={form} onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && close?.()}>
-      <Labelled label="Day" error={errors.date}>
-        {(ids) => <input {...ids} type="date" name="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />}
-      </Labelled>
-      {input('detail', 'What did you do?')}
+      {/* in the order of the sheet's columns; the ones left out fill themselves in */}
+      {select('category', 'Category', lists.categories)}
+      <div className="form form--pair">
+        {select(
+          'system',
+          'System',
+          lists.systems.map((s) => s.name),
+        )}
+        {input('requester', 'Requester, if any', { list: `${names}-who` })}
+        <Labelled label="Date" error={errors.date}>
+          {(ids) => <input {...ids} type="date" name="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />}
+        </Labelled>
+        {input('devops', 'DevOps No, if any', { inputMode: 'numeric' })}
+      </div>
+      {input('detail', 'Task detail')}
+      {input('result', 'Result', { list: `${names}-result` })}
       <div className="entry__hours">
-        <Labelled label="Hours" error={errors.hours}>
+        <Labelled label="Work hours" error={errors.hours}>
           {(ids) => (
             <input
               {...ids}
@@ -314,27 +329,22 @@ function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryForm
           ))}
         </div>
       </div>
-      {select('category', 'Category', lists.categories)}
-      <div className="form form--pair">
-        {input('requester', 'Requester, if any', { list: names })}
-        {select(
-          'region',
-          'Region',
-          lists.regions.map((r) => r.name),
-        )}
-        {input('devops', 'DevOps number, if any', { inputMode: 'numeric' })}
-        {input('result', 'How it went')}
-      </div>
-      <datalist id={names}>
+      {select(
+        'region',
+        'Region/Area',
+        lists.regions.map((r) => r.name),
+      )}
+      <datalist id={`${names}-who`}>
         {requesters.map((r) => (
           <option key={r} value={r} />
         ))}
       </datalist>
-      {select(
-        'system',
-        'System',
-        lists.systems.map((s) => s.name),
-      )}
+      <datalist id={`${names}-result`}>
+        {results.map((r) => (
+          <option key={r} value={r} />
+        ))}
+      </datalist>
+      <p className="field__hint">No, System (displayed), Worker full name and Task code fill themselves in.</p>
       <div className="form__actions">
         <button className="btn btn--solid" type="submit">
           {entry ? 'Save the change' : 'Write it down'}
@@ -448,7 +458,7 @@ function EntryLine({ entry: e, hours, today }: { entry: Entry; hours: Hours; tod
       <p className="line__words">
         {e.hours} h, {e.detail}
         <span className="line__step">
-          {[e.requester ? `${e.region}, for ${e.requester}` : e.region, e.devops && `DevOps ${e.devops}`, e.result !== e.detail && e.result]
+          {[e.requester ? `${e.region}, for ${e.requester}` : e.region, e.devops && `DevOps ${e.devops}`, e.result && `Result: ${e.result}`]
             .filter(Boolean)
             .join(', ')}
         </span>
@@ -475,6 +485,34 @@ function EntryLine({ entry: e, hours, today }: { entry: Entry; hours: Hours; tod
         </button>
       </div>
     </li>
+  );
+}
+
+/** The rows as the work file will have them, so nothing about the copy is a surprise. */
+function Sheet({ hours, entries, label }: { hours: Hours; entries: Entry[]; label: string }) {
+  return (
+    <div className="sheet" role="region" aria-label={label} tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            {COLUMNS.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rowsFor(hours, entries).map((row) => (
+            <tr key={String(row[0])}>
+              {row.map((value, i) => (
+                <td key={COLUMNS[i]}>{value instanceof Date ? value.toISOString().slice(0, 10).replaceAll('-', '/') : value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -507,7 +545,7 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
     setAsking(null);
   };
   return (
-    <section aria-labelledby="export-title">
+    <section className="wall__wide" aria-labelledby="export-title">
       <h2 id="export-title">Excel</h2>
       {asking ? (
         <div className="form" role="group" aria-labelledby="clear-question">
@@ -541,7 +579,7 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
           {here.length > 0 && !hours.worker && <p>Your name is not in these rows yet. Add it under Your details, below.</p>}
           <div className="form__actions">
             <button className="btn btn--solid" type="button" disabled={!here.length} onClick={() => void copy()}>
-              Copy the rows
+              Copy all 13 columns
             </button>
             <button className="btn" type="button" disabled={!here.length} onClick={() => void toExcel(here, `timesheet-${month}`)}>
               Download {monthName(month)}
@@ -560,7 +598,7 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
       <p role="status">
         {copied === 'yes' &&
           !asking &&
-          'Copied. In the work file, click the first empty cell under Category, then paste. The sheet keeps its own look, and works out the code by itself.'}
+          'Copied. In the work file, find the first row with no Category, click its No cell in column A, then paste.'}
         {copied === 'no' && !asking && 'This browser would not let me copy. Download the file instead.'}
       </p>
       {failed && (
@@ -568,6 +606,8 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
           The Excel file could not be made, so nothing was cleared. Check your connection and try again.
         </p>
       )}
+      {here.length > 0 && <Sheet hours={hours} entries={here} label={`${monthName(month)}, as it goes into the work file`} />}
+      {here.length > 0 && <p className="quiet sheet__slide">Slide the table sideways to see every column.</p>}
     </section>
   );
 }
@@ -715,6 +755,7 @@ export default function HoursPage({ now }: { now: Date }) {
       </div>
 
       <div className="wall">
+        <ExportAndClear key={month} hours={hours} month={month} />
         <section aria-labelledby="month-title">
           <h2 id="month-title">{monthName(month)}</h2>
           <div className="form__actions">
@@ -744,10 +785,7 @@ export default function HoursPage({ now }: { now: Date }) {
             ))
           )}
         </section>
-        <div className="wall__stack">
-          <ExportAndClear key={month} hours={hours} month={month} />
-          <Settings hours={hours} />
-        </div>
+        <Settings hours={hours} />
       </div>
     </>
   );

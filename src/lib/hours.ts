@@ -35,24 +35,26 @@ export interface Hours {
 }
 
 const same = (names: string[]) => names.map((name) => ({ name, shown: name, code: '' }));
+/** The thirteen columns, in the order of the sheet. The form, the table and the copied rows all follow it. */
+export const COLUMNS = [
+  'No',
+  'Category',
+  'System',
+  'System (displayed)',
+  'Worker full name',
+  'Requester',
+  'Date',
+  'DevOps No',
+  'Task detail',
+  'Result',
+  'Work hours',
+  'Region/Area',
+  'Task code',
+] as const;
 /** What the form offers from the first visit, before any workplace's own wording. */
 export const PLAIN: Lists = {
   sheet: 'Timesheet',
-  headings: [
-    'No',
-    'Category',
-    'System',
-    'System shown',
-    'Name',
-    'Requester',
-    'Date',
-    'DevOps number',
-    'What was done',
-    'Result',
-    'Hours',
-    'Region',
-    'Code',
-  ],
+  headings: [...COLUMNS],
   categories: [
     'Questions and support',
     'System changes and requests',
@@ -231,8 +233,8 @@ export function rowsFor(h: Hours, entries: Entry[]) {
 }
 
 /**
- * The rows as plain text for pasting into the original sheet, which keeps its own look that way. Only the columns from
- * Category to Region: the number before them and the code after them are formulas there, and work themselves out.
+ * The rows as plain text for pasting into the original sheet, all thirteen columns, which keeps the sheet's own look.
+ * The number is a formula, as it is in the original: it depends on the row the paste lands on.
  */
 export function textFor(h: Hours, entries: Entry[]): string {
   const cell = (value: string | number | Date) => {
@@ -243,6 +245,6 @@ export function textFor(h: Hours, entries: Entry[]): string {
     return /[\t\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   };
   return rowsFor(h, entries)
-    .map((row) => row.slice(1, 12).map(cell).join('\t'))
+    .map(([, ...row]) => ['=ROW()-1', ...row.map(cell)].join('\t'))
     .join('\r\n');
 }

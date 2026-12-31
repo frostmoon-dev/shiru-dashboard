@@ -38,7 +38,7 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | The calm corner offers one thing | Choosing is the hard part, so the page does it |
 | The timesheet remembers what rarely changes | Region, category, requester and system stay from the last entry, so most entries are two fields |
 | Words choose the category and the requester chooses the region | Those are the rules the work goes by, so nobody has to remember them. It says when it has chosen, and never changes what was chosen by hand |
-| Copying leaves out the number and the code | They are formulas in the original sheet; plain text takes on that sheet's look |
+| The form, the table and the copied rows follow the sheet, column by column | What is typed, what is shown and what is pasted are then the same thing. All thirteen are copied; the number stays a formula, because it depends on the row it lands on |
 | Hours opens on the form, with plain lists | Nobody should have to find a file before writing one line. A workplace's own wording comes later, by a private link or its Excel file, and stays in the browser |
 | Clearing asks first, unlike everything else | It takes out a whole month of work; the first answer offered also saves it as a file |
 | On phones the pages stay and the year scrolls away | Seven names need two lines, and the content needs the room |
