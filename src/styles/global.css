@@ -9,6 +9,8 @@
   margin: 0;
 }
 html {
+  /* a field reached by keyboard stops below the bar, not under it */
+  scroll-padding-top: 110px;
   color-scheme: dark;
   background: var(--night);
   -webkit-text-size-adjust: 100%;
@@ -32,6 +34,7 @@ svg {
 }
 button,
 input,
+select,
 a {
   font: inherit;
   color: inherit;
@@ -61,6 +64,7 @@ p,
   overflow-wrap: anywhere;
 }
 button,
+select,
 summary,
 label:has(input[type='checkbox'], input[type='radio']),
 input[type='checkbox'],
@@ -211,7 +215,8 @@ a.link {
 .field label {
   font-size: var(--text-label);
 }
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: var(--touch);
   padding: var(--space-1) var(--space-2);
@@ -219,10 +224,12 @@ a.link {
   border-radius: 0;
   background: var(--bg);
 }
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
   outline-offset: -2px;
 }
-.field input[aria-invalid='true'] {
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
   border-color: var(--error);
 }
 .field__hint {
@@ -709,6 +716,45 @@ a.link {
 .squares .is-today {
   stroke: var(--bone);
 }
+.field input,
+.field select {
+  height: 50px;
+}
+.field select {
+  text-overflow: ellipsis;
+}
+.field option {
+  background: var(--bg);
+  color: var(--fg);
+}
+.entry {
+  margin-top: var(--space-3);
+}
+.entry__hours {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+}
+/* level with the field, not with its label or its message */
+.entry__quick {
+  display: flex;
+  gap: var(--space-1);
+  align-items: end;
+  height: calc(var(--text-label) * var(--leading-body) + var(--space-half) + 50px);
+}
+.entry__quick .btn {
+  min-width: 48px;
+  height: 50px;
+}
+.btn[aria-pressed='true'] {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.again + .again,
+.again + .away {
+  margin-top: var(--space-2);
+}
 .again {
   display: flex;
   flex-wrap: wrap;
@@ -853,17 +899,27 @@ summary:hover {
   body {
     background-size: 340px auto;
   }
+  /* The year and the button are the first row and scroll away; the pages and the time left are the second and stay. */
   .bar {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template: 56px auto / 1fr auto;
     row-gap: 0;
+    top: -56px;
+    padding-top: 0;
+  }
+  .bar__year {
+    grid-area: 1 / 1;
+  }
+  .bar__only {
+    grid-area: 1 / 2;
   }
   .bar__pages {
-    grid-column: 1 / -1;
+    grid-area: 2 / 1;
   }
-  /* beside the button there is room for one: while a countdown runs, that is the one */
-  .bar:has(.bar__time) .bar__year {
-    display: none;
+  .bar__time {
+    grid-area: 2 / 2;
+    align-self: end;
+    line-height: var(--touch);
   }
   .desk__date {
     display: block;
@@ -889,6 +945,19 @@ summary:hover {
   .quail {
     right: var(--space-1);
   }
+  /* in two lines, so it covers as little as the bird does */
+  .quail__label {
+    width: 68px;
+    padding: var(--space-half) 0;
+    line-height: 1.15;
+  }
+  /* under the field and to the left, clear of the quail */
+  .entry__hours {
+    grid-template-columns: 1fr;
+  }
+  .entry__quick {
+    height: auto;
+  }
   /* the link goes under its words: at the right edge it could end up behind the quail */
   .line__row {
     display: block;
@@ -899,16 +968,6 @@ summary:hover {
   .form--add,
   .form--pair {
     grid-template-columns: 1fr;
-  }
-}
-
-/* small phones: six names still fit on one line */
-@media (max-width: 389px) {
-  .bar__pages {
-    margin-left: -3px;
-  }
-  .bar__pages a {
-    padding-inline: 3px;
   }
 }
 

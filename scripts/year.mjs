@@ -22,7 +22,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await opened();
   ok('it opens at its own address', (await page.title()) === 'The year, in the day book');
   const tops = await page.locator('.bar__pages a').evaluateAll((all) => new Set(all.map((a) => a.getBoundingClientRect().top)).size);
-  ok('six names on one line', tops === 1);
+  ok('the pages take one line, or two on a phone', tops <= (width < 600 ? 2 : 1), String(tops));
   ok('the squares wait for January', (await squares.locator('rect').count()) === 365 && (await page.getByText('From 1 January, fill in a square').isVisible()) && (await button('Today was a good day').count()) === 0);
   await scan('year-empty');
 
@@ -105,7 +105,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   await scan('year-full');
   await page.setViewportSize({ width: 360, height: 740 });
   const small = await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, new Set([...document.querySelectorAll('.bar__pages a')].map((a) => a.getBoundingClientRect().top)).size]);
-  ok('a small phone fits it as well', small[0] && small[1] === 1, String(small));
+  ok('a small phone fits it as well', small[0] && small[1] <= 2, String(small));
 
   const [file] = await Promise.all([page.waitForEvent('download'), button('Download a copy').click()]);
   const copy = JSON.parse(readFileSync(await file.path(), 'utf8'));

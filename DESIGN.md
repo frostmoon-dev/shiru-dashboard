@@ -36,6 +36,9 @@ The shared source for how the day book looks, moves and speaks. Its parent is sh
 | Intentions, not goals | There is nothing to fail at; each has one tiny step that can be sent to Today |
 | Empty squares look like the paper they are on | A day without a mark is only a day: no gaps to feel, no streak to break |
 | The calm corner offers one thing | Choosing is the hard part, so the page does it |
+| The timesheet remembers what rarely changes | Region, category, requester and system stay from the last entry, so most entries are two fields |
+| Clearing asks first, unlike everything else | It takes out a whole month of work; the first answer offered also saves it as a file |
+| On phones the pages stay and the year scrolls away | Seven names need two lines, and the content needs the room |
 | Pages change without a reload | A reload would silence the bell of a running countdown |
 | Undo on everything, no "are you sure?" | A question interrupts; an undo does not |
 | Messages stay until closed or replaced | Nobody has to be quick |

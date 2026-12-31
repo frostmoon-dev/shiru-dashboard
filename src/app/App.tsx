@@ -4,6 +4,7 @@ import { download, unreadableCopy, useBook } from '../lib/store';
 import { Copies } from './Copies';
 import { Quail } from './Quail';
 import { StatusLine } from './StatusLine';
+import HoursPage from '../hours/HoursPage';
 import MoneyPage from '../money/MoneyPage';
 import ProjectsPage from '../projects/ProjectsPage';
 import WeightPage from '../weight/WeightPage';
@@ -21,6 +22,7 @@ const SkyPage = lazy(() => import('../sky/SkyPage').catch(() => ({ default: NotL
 
 const PAGES = [
   { href: '/', name: 'Today', title: 'Today, in the day book' },
+  { href: '/hours/', name: 'Hours', title: 'Hours, in the day book' },
   { href: '/money/', name: 'Money', title: 'Money, in the day book' },
   { href: '/weight/', name: 'Weight', title: 'Weight, in the day book' },
   { href: '/sky/', name: 'Sky', title: 'Sky, in the day book' },
@@ -111,6 +113,7 @@ export default function App() {
           </div>
         )}
         {page.name === 'Today' && <Today now={now} only={only} />}
+        {page.name === 'Hours' && <HoursPage now={now} />}
         {page.name === 'Money' && <MoneyPage now={now} />}
         {page.name === 'Weight' && <WeightPage now={now} />}
         {page.name === 'Projects' && <ProjectsPage />}
