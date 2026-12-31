@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { foodSummary, kcal, kg, type Body, type Food, type Weight } from './body';
-import { dayKey } from './dates';
+import { dayKey, shortDate } from './dates';
 import type { Birth } from './sky';
 import { STATUSES, type Project, type Repo } from './projects';
+import type { Entry, Hours, Lists } from './hours';
 import type { Intention, Offer, Year } from './year';
 import { RM, summary, type Bill, type Money, type Spend } from './money';
 
@@ -45,6 +46,7 @@ export interface Book {
   /** In the person's own order: the first one being worked on is the one in front. */
   projects: Project[];
   year: Year;
+  hours: Hours;
 }
 interface Snapshot {
   book: Book;
@@ -64,6 +66,7 @@ const EMPTY: Book = {
   birth: null,
   projects: [],
   year: { intentions: [], days: [] },
+  hours: { lists: null, worker: '', fullDay: 8, entries: [] },
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -149,6 +152,33 @@ const isYear = (y: unknown): y is Year =>
   Array.isArray(y.days) &&
   y.days.every((d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d));
 
+const isDay = (d: unknown) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && isDate(d);
+const WORDS = ['id', 'category', 'system', 'requester', 'devops', 'detail', 'result', 'region'];
+const isEntry = (e: unknown): e is Entry =>
+  isObject(e) && isDay(e.date) && typeof e.hours === 'number' && e.hours > 0 && e.hours <= 24 && WORDS.every((k) => text(e[k]));
+const isLists = (l: unknown): l is Lists =>
+  isObject(l) &&
+  text(l.sheet) &&
+  Array.isArray(l.headings) &&
+  l.headings.length === 13 &&
+  l.headings.every(text) &&
+  Array.isArray(l.categories) &&
+  l.categories.length > 0 &&
+  l.categories.every(text) &&
+  Array.isArray(l.systems) &&
+  l.systems.length > 0 &&
+  l.systems.every((s) => isObject(s) && text(s.name) && text(s.shown)) &&
+  Array.isArray(l.regions) &&
+  l.regions.every((r) => isObject(r) && text(r.name) && text(r.code));
+const isHours = (h: unknown): h is Hours =>
+  isObject(h) &&
+  (h.lists === null || isLists(h.lists)) &&
+  text(h.worker) &&
+  typeof h.fullDay === 'number' &&
+  h.fullDay > 0 &&
+  Array.isArray(h.entries) &&
+  h.entries.every(isEntry);
+
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
   let x: unknown;
@@ -171,9 +201,11 @@ export function parseBook(raw: string): Book | null {
   if (!Array.isArray(projects) || !projects.every(isProject)) return null;
   const year = x.year ?? EMPTY.year;
   if (!isYear(year)) return null;
+  const hours = x.hours ?? EMPTY.hours;
+  if (!isHours(hours)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
-  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth, projects, year };
+  return { ...x, v: 1, tasks: x.tasks, thoughts: x.thoughts, timer, chime: x.chime, money, body, birth, projects, year, hours };
 }
 
 function load(): Snapshot {
@@ -254,6 +286,7 @@ const withProject = (id: string, change: Partial<Project>): Book => ({
   projects: snap.book.projects.map((p) => (p.id === id ? { ...p, ...change } : p)),
 });
 const withYear = (change: Partial<Year>): Book => ({ ...snap.book, year: { ...snap.book.year, ...change } });
+const withHours = (change: Partial<Hours>): Book => ({ ...snap.book, hours: { ...snap.book.hours, ...change } });
 const FULL = `Today already holds ${TODAY_LIMIT}, so it is waiting in Later.`;
 
 export const book = {
@@ -470,6 +503,29 @@ export const book = {
     commit(next, moved ? `Only this now. ${moved.title} is waiting in Later.` : 'Only this now.', true);
   },
 
+  /* ---------- Hours ---------- */
+  setUpHours(lists: Lists, worker: string, fullDay: number) {
+    const begun = snap.book.hours.lists !== null;
+    commit(withHours({ lists, worker, fullDay }), begun ? 'Changed.' : 'Ready.', begun);
+  },
+  logHours(added: Omit<Entry, 'id'>[]) {
+    const entries = [...snap.book.hours.entries, ...added.map((e) => ({ id: crypto.randomUUID(), ...e }))];
+    const { hours, detail, date } = added[0]!;
+    const day = shortDate(new Date(`${date}T12:00:00`));
+    commit(withHours({ entries }), `${hours} h on ${day}: ${detail}.`, true);
+  },
+  changeEntry(id: string, words: Omit<Entry, 'id'>) {
+    commit(withHours({ entries: snap.book.hours.entries.map((e) => (e.id === id ? { id, ...words } : e)) }), 'Changed.', true);
+  },
+  removeEntry(id: string) {
+    commit(withHours({ entries: snap.book.hours.entries.filter((e) => e.id !== id) }), 'Removed.', true);
+  },
+  /** Takes out one month (YYYY-MM), or every one of them. The name and the lists stay. */
+  clearHours(month: string | null) {
+    const entries = month === null ? [] : snap.book.hours.entries.filter((e) => !e.date.startsWith(`${month}-`));
+    commit(withHours({ entries }), 'Cleared.', true);
+  },
+
   /* ---------- The whole book ---------- */
   undo() {
     const back = snap.status?.undo;
@@ -486,8 +542,9 @@ export const book = {
   },
 };
 
-export function download(name: string, contents: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+export const download = (name: string, contents: string) => save(name, new Blob([contents], { type: 'application/json' }));
+export function save(name: string, contents: Blob) {
+  const url = URL.createObjectURL(contents);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
