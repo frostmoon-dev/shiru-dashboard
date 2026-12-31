@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | R-02 copy | PASS | No em dashes in source or docs |
 | R-03 mobile | PASS | No sideways scroll down to 360, every target 44px or more, a finger's width of every control clear of the quail at the top of the page |
-| R-05 layout | PASS | Write it down, the day beside it, then the month, the file and the settings |
+| R-05 layout | PASS | Write it down in the order of the sheet, the day beside it, then the rows as they will be pasted, the month and the settings |
 | R-15 buttons | PASS | "Download December 2026", "Download, then clear", "Same again today" |
 | R-17 numbers | PASS | Hours are added from what was written |
 | R-24 navigation | PASS | Seven pages, each real, each with an address of its own |

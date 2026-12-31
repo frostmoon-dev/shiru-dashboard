@@ -999,3 +999,66 @@ summary:hover {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* the timesheet as the work file will have it: it scrolls inside its own frame */
+.wall .wall__wide {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 24rem;
+  margin-top: var(--space-3);
+  border: 1px solid var(--edge);
+  background: var(--bg);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+.sheet th,
+.sheet td {
+  padding: var(--space-1) 6px;
+  border-bottom: 1px solid var(--edge);
+  text-align: left;
+}
+.sheet tr > :first-child {
+  padding-inline-start: var(--space-2);
+}
+/* one line for each entry, as in the sheet; the whole text is still what is copied */
+.sheet td {
+  max-width: 8.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the category is known by its number, and the name is always the same */
+.sheet td:nth-child(2),
+.sheet td:nth-child(5) {
+  max-width: 6rem;
+}
+.sheet__slide {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .sheet__slide {
+    display: block;
+  }
+}
+.sheet th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  vertical-align: bottom;
+}
+/* beside the field, the last of these would sit under the quail */
+@media (max-width: 1000px) {
+  .entry__hours {
+    grid-template-columns: 1fr;
+  }
+  .entry__quick {
+    height: auto;
+  }
+}

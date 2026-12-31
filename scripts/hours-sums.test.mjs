@@ -64,9 +64,9 @@ test('the rows to paste', () => {
     entry('b', '2027-01-05', 8, '=SUM(1)'),
   ]);
   const [first, second] = text.split('\r\n');
-  assert.equal(first, `${lists.categories[0]}\t2:Kite\tKT\tMoth Example\tABC\t2027/01/04\t123\t"Two\nlines and a ""quote"""\tDone\t0.5\tNorth`);
-  assert.equal(second.split('\t').length, 11, 'Category to Region, without the number and the code');
-  assert.equal(second.split('\t')[7], ' =SUM(1)', 'words never become a sum');
+  assert.equal(first, `=ROW()-1\t${lists.categories[0]}\t2:Kite\tKT\tMoth Example\tABC\t2027/01/04\t123\t"Two\nlines and a ""quote"""\tDone\t0.5\tNorth\t${lists.regions.find((r) => r.name === 'North').code}`);
+  assert.equal(second.split('\t').length, 13, 'every column of the sheet');
+  assert.equal(second.split('\t')[8], ' =SUM(1)', 'words never become a sum');
 });
 
 test('the rows', () => {
