@@ -43,6 +43,11 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
   const lines = await page.locator('.bar__pages a').evaluateAll((all) => new Set(all.map((a) => a.getBoundingClientRect().top)).size);
   ok('the pages take one line, or two on a phone', lines <= (width < 600 ? 2 : 1), String(lines));
   await scan('hours-empty');
+  const room = await field('Category').evaluate((s) => {
+    const c = getComputedStyle(s);
+    return { own: c.appearance, left: c.paddingLeft, arrow: c.backgroundPositionX.split(', ').at(-1), right: parseFloat(c.paddingRight) };
+  });
+  ok('the arrow of a dropdown keeps the same room as its words', room.own === 'none' && room.arrow === `calc(100% - ${room.left})` && room.right >= 40, JSON.stringify(room));
 
   // no file, no questions: the form is there from the first visit
   ok('it opens on the form', (await field('What did you do?').isVisible()) && (await digits()) === '0 of 8 h');
