@@ -47,7 +47,7 @@ await runAll(async ({ width, context, page, ok, button, says, scan, problems }) 
     const c = getComputedStyle(s);
     return { own: c.appearance, left: c.paddingLeft, arrow: c.backgroundPositionX.split(', ').at(-1), right: parseFloat(c.paddingRight) };
   });
-  ok('the arrow of a dropdown keeps the same room as its words', room.own === 'none' && room.arrow.endsWith(room.left) && room.right >= 40, JSON.stringify(room));
+  ok('the arrow of a dropdown keeps the same room as its words', room.own === 'none' && room.arrow === `calc(100% - ${room.left})` && room.right >= 40, JSON.stringify(room));
 
   // no file, no questions: the form is there from the first visit
   ok('it opens on the form', (await field('What did you do?').isVisible()) && (await digits()) === '0 of 8 h');
