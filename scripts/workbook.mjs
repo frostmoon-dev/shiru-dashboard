@@ -7,7 +7,7 @@ export const book = (more = {}) => {
   const sheets = {
     Work: [[...head, ...pad(9)], [...pad(20), 'X100 ', 'North'], [...pad(20), 'X200', 'Asia'], [...pad(20), 'X300', 'South'], ['old row', ...pad(19), null, null]],
     'Target System': [['No', 'a', 'b', 'c', 'd'], [null, null, null, null, 'note'], [1, 'Lamp', '1:Lamp', null, 'Lamp'], [2, 'Kite', '2:Kite', null, 'KT']],
-    list: [['Category'], ['(1) Questions'], ['(2) Changes to things that are long to read, and that go on for a while (*1)'], ['(3) Other meetings'], ['(4) Other (anything else)'], [null], ['Not an option']],
+    list: [['Category'], ['(1) Questions'], ['(2) Changes to things that are long to read, and that go on for a while (*1)'], ['(3) Regular meetings'], ['(4) Other meetings'], ['(5) Other (anything else)'], [null], ['Not an option']],
     人員一覧: [['#', 'b', 'c', 'Name'], [1, null, 3, 'Moth Example'], [2, null, 4, 'Quail Example']],
     ...more,
   };

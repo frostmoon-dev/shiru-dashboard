@@ -13,7 +13,7 @@ const results = [];
 const sizes = [[1280, 800], [768, 1024], [390, 844]];
 
 async function open(width, height) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, acceptDownloads: true, timezoneId: 'Asia/Kuala_Lumpur', locale: width < 600 ? 'en-US' : 'en-GB' });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'Asia/Kuala_Lumpur', locale: width < 600 ? 'en-US' : 'en-GB' });
   const page = await context.newPage();
   page.setDefaultTimeout(4000);
   await page.clock.install({ time: new Date('2026-12-29T10:00:00+08:00') });

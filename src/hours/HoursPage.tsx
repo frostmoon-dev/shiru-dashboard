@@ -7,16 +7,21 @@ import {
   byDay,
   inMonth,
   often,
+  homeRegion,
+  listsOf,
   openDays,
   otherCategory,
   parseHours,
+  regionOf,
+  suggestCategory,
+  textFor,
   total,
   type Draft,
   type Entry,
   type Hours,
   type Lists,
 } from '../lib/hours';
-import { book, putAway, save, useBook } from '../lib/store';
+import { book, putAway, save, setUpFrom, useBook } from '../lib/store';
 
 const at = (date: string) => new Date(`${date}T12:00:00`);
 const day = (date: string) => shortDate(at(date));
@@ -63,7 +68,7 @@ interface FieldIds {
 }
 
 /* ---------- Bringing the lists in ---------- */
-function FilePicker({ label, solid, onRead }: { label: string; solid?: boolean; onRead: (lists: Lists, names: string[]) => void }) {
+function FilePicker({ label, onRead }: { label: string; onRead: (lists: Lists, names: string[]) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -83,7 +88,7 @@ function FilePicker({ label, solid, onRead }: { label: string; solid?: boolean; 
   return (
     <>
       <div className="form__actions">
-        <button className={solid ? 'btn btn--solid' : 'btn'} type="button" disabled={busy} onClick={() => input.current?.click()}>
+        <button className="btn" type="button" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? 'Reading it' : label}
         </button>
         <input
@@ -104,8 +109,11 @@ function FilePicker({ label, solid, onRead }: { label: string; solid?: boolean; 
   );
 }
 
-function WhoForm({ lists, names, hours, close }: { lists: Lists; names: string[]; hours: Hours; close?: () => void }) {
+function WhoForm({ lists, names, hours, close }: { lists: Lists | null; names: string[]; hours: Hours; close: () => void }) {
+  const { regions } = listsOf({ lists });
   const [worker, setWorker] = useState(hours.worker);
+  const [department, setDepartment] = useState(hours.department);
+  const [home, setHome] = useState(homeRegion(hours, listsOf({ lists })));
   const [full, setFull] = useState(String(hours.fullDay));
   const [errors, setErrors] = useState<{ worker?: string; full?: string }>({});
   const listed = names.length === 0 || names.includes(worker.trim());
@@ -113,13 +121,13 @@ function WhoForm({ lists, names, hours, close }: { lists: Lists; names: string[]
     e.preventDefault();
     const fullDay = parseHours(full);
     const found = {
-      worker: worker.trim() ? undefined : 'Write your name as the file spells it.',
+      worker: worker.trim() ? undefined : 'Write your name as the work file spells it.',
       full: fullDay ? undefined : 'Write hours like 8 or 8.5.',
     };
     setErrors(found);
     if (found.worker || !fullDay) return;
-    book.setUpHours(lists, worker.trim(), fullDay);
-    close?.();
+    book.setUpHours({ lists, worker: worker.trim(), department: department.trim(), home, fullDay });
+    close();
   };
   return (
     <form className="form" noValidate onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && close?.()}>
@@ -129,7 +137,7 @@ function WhoForm({ lists, names, hours, close }: { lists: Lists; names: string[]
         hint={
           worker.trim() && !listed
             ? 'This is not in the file’s list of names. The file may not count it.'
-            : 'Begin typing, then choose it as the file spells it.'
+            : 'As the work file spells it. It goes in every row.'
         }
       >
         {(ids) => <input {...ids} list="names" autoComplete="off" autoFocus value={worker} onChange={(e) => setWorker(e.target.value)} />}
@@ -139,18 +147,28 @@ function WhoForm({ lists, names, hours, close }: { lists: Lists; names: string[]
           <option key={n} value={n} />
         ))}
       </datalist>
+      <Labelled label="Your department" hint="Written as the requester when you are away.">
+        {(ids) => <input {...ids} autoComplete="off" value={department} onChange={(e) => setDepartment(e.target.value)} />}
+      </Labelled>
+      <Labelled label="Your own region, for days away">
+        {(ids) => (
+          <select {...ids} value={home} onChange={(e) => setHome(e.target.value)}>
+            {regions.map((r) => (
+              <option key={r.name}>{r.name}</option>
+            ))}
+          </select>
+        )}
+      </Labelled>
       <Labelled label="Hours in a full day" error={errors.full}>
         {(ids) => <input {...ids} inputMode="decimal" autoComplete="off" value={full} onChange={(e) => setFull(e.target.value)} />}
       </Labelled>
       <div className="form__actions">
         <button className="btn btn--solid" type="submit">
-          {close ? 'Save the change' : 'Begin my timesheet'}
+          Save my details
         </button>
-        {close && (
-          <button className="btn" type="button" onClick={close}>
-            Leave it as it was
-          </button>
-        )}
+        <button className="btn" type="button" onClick={close}>
+          Leave it as it was
+        </button>
       </div>
     </form>
   );
@@ -171,14 +189,40 @@ function check(d: Draft): Problems {
 }
 
 function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryFormProps) {
-  const lists = hours.lists!;
+  const lists = listsOf(hours);
   const [draft, setDraft] = useState<Draft>(start);
   const [errors, setErrors] = useState<Problems>({});
   const form = useRef<HTMLFormElement>(null);
   const names = useId();
+  // what the person has chosen by hand in this entry is never changed for them
+  const [byHand, setByHand] = useState<ReadonlySet<keyof Draft>>(new Set(entry ? (['category', 'region'] as const) : []));
+  const [guessed, setGuessed] = useState<{ category?: string; region?: string }>({});
   const set = (change: Partial<Draft>) => {
-    setDraft({ ...draft, ...change });
-    setErrors({ ...errors, ...Object.fromEntries(Object.keys(change).map((k) => [k, undefined])) });
+    const next = { ...draft, ...change };
+    const guess = { ...guessed };
+    const hand = new Set(byHand);
+    for (const key of ['category', 'region'] as const)
+      if (key in change) {
+        hand.add(key);
+        delete guess[key];
+      }
+    if (('detail' in change || 'devops' in change) && !hand.has('category')) {
+      const category = suggestCategory(lists, next);
+      if (category) next.category = category;
+      if (category) guess.category = 'Chosen from your words. Change it if it is wrong.';
+      else delete guess.category;
+    }
+    if ('requester' in change && !hand.has('region')) {
+      const region = regionOf(hours.entries, next.requester);
+      if (region) next.region = region;
+      if (region) guess.region = `As last time for ${next.requester.trim()}.`;
+      else delete guess.region;
+    }
+    setDraft(next);
+    setByHand(hand);
+    setGuessed(guess);
+    const touched = Object.keys(next).filter((k) => next[k as keyof Draft] !== draft[k as keyof Draft]);
+    setErrors({ ...errors, ...Object.fromEntries(touched.map((k) => [k, undefined])) });
     if (change.date) onDay?.(change.date);
   };
   // the day can also be chosen from outside, by pressing one that has room
@@ -209,11 +253,13 @@ function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryForm
     }
     book.logHours([words]);
     setDraft({ ...clean, detail: '', hours: '', devops: '', result: 'Completed' });
+    setByHand(new Set());
+    setGuessed({});
     form.current?.querySelector<HTMLElement>('[name="detail"]')?.focus();
   };
   const requesters = [...new Set(hours.entries.map((e) => e.requester).filter(Boolean))];
   const select = (key: 'category' | 'region' | 'system', label: string, options: string[]) => (
-    <Labelled label={label} error={errors[key]}>
+    <Labelled label={label} error={errors[key]} hint={key === 'system' ? undefined : guessed[key]}>
       {(ids) => (
         <select {...ids} name={key} value={draft[key]} onChange={(e) => set({ [key]: e.target.value })}>
           <option value="">Choose one</option>
@@ -270,12 +316,12 @@ function EntryForm({ hours, start, day: chosen, onDay, entry, close }: EntryForm
       </div>
       {select('category', 'Category', lists.categories)}
       <div className="form form--pair">
+        {input('requester', 'Requester, if any', { list: names })}
         {select(
           'region',
           'Region',
           lists.regions.map((r) => r.name),
         )}
-        {input('requester', 'Requester, if any', { list: names })}
         {input('devops', 'DevOps number, if any', { inputMode: 'numeric' })}
         {input('result', 'How it went')}
       </div>
@@ -323,23 +369,19 @@ function OnePress({ hours, date, onUse }: { hours: Hours; date: string; onUse: (
   const written = new Set(hours.entries.filter((e) => e.date === date).map((e) => e.detail.toLowerCase()));
   const finished = putAway(b).filter((t) => dayKey(new Date(t.done)) === date && !written.has(t.title.toLowerCase()));
   const base = blank(hours, date);
-  const [awayError, setAwayError] = useState(false);
-  const away = (detail: string, share: number) => {
-    const region = base.region || hours.lists!.regions.find((r) => /asia/i.test(r.name))?.name;
-    if (!region) return setAwayError(true);
+  const away = (detail: string, share: number) =>
     book.logHours([
       {
         ...base,
-        region,
-        category: otherCategory(hours.lists!),
+        region: homeRegion(hours, listsOf(hours)),
+        category: otherCategory(listsOf(hours)),
+        requester: hours.department,
         detail,
         result: detail,
-        requester: '',
         devops: '',
         hours: hours.fullDay * share,
       },
     ]);
-  };
   return (
     <>
       {again.length > 0 && (
@@ -387,7 +429,6 @@ function OnePress({ hours, date, onUse }: { hours: Hours; date: string; onUse: (
             </button>
           ))}
         </div>
-        {awayError && <p className="error">Write one ordinary entry first, so I know your region.</p>}
       </details>
     </>
   );
@@ -440,6 +481,7 @@ function EntryLine({ entry: e, hours, today }: { entry: Entry; hours: Hours; tod
 function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
   const [asking, setAsking] = useState<'month' | 'all' | null>(null);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const here = inMonth(hours.entries, month);
   const others = hours.entries.length > here.length;
   const scope = asking === 'all' ? hours.entries : here;
@@ -455,6 +497,11 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
       return false;
     }
   };
+  const copy = () =>
+    navigator.clipboard.writeText(textFor(hours, here)).then(
+      () => setCopied('yes'),
+      () => setCopied('no'),
+    );
   const clear = () => {
     book.clearHours(asking === 'all' ? null : month);
     setAsking(null);
@@ -491,13 +538,12 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
               ? `${monthName(month)}: ${count(here.length)}, ${total(here)} hours.`
               : `Nothing is written for ${monthName(month)} yet.`}
           </p>
+          {here.length > 0 && !hours.worker && <p>Your name is not in these rows yet. Add it under Your details, below.</p>}
           <div className="form__actions">
-            <button
-              className="btn btn--solid"
-              type="button"
-              disabled={!here.length}
-              onClick={() => void toExcel(here, `timesheet-${month}`)}
-            >
+            <button className="btn btn--solid" type="button" disabled={!here.length} onClick={() => void copy()}>
+              Copy the rows
+            </button>
+            <button className="btn" type="button" disabled={!here.length} onClick={() => void toExcel(here, `timesheet-${month}`)}>
               Download {monthName(month)}
             </button>
             <button className="btn" type="button" disabled={!here.length} onClick={() => setAsking('month')}>
@@ -511,6 +557,12 @@ function ExportAndClear({ hours, month }: { hours: Hours; month: string }) {
           </div>
         </>
       )}
+      <p role="status">
+        {copied === 'yes' &&
+          !asking &&
+          'Copied. In the work file, click the first empty cell under Category, then paste. The sheet keeps its own look, and works out the code by itself.'}
+        {copied === 'no' && !asking && 'This browser would not let me copy. Download the file instead.'}
+      </p>
       {failed && (
         <p className="error" role="alert">
           The Excel file could not be made, so nothing was cleared. Check your connection and try again.
@@ -530,21 +582,27 @@ function Settings({ hours }: { hours: Hours }) {
   if (editing || fresh)
     return (
       <section aria-labelledby="who-title">
-        <h2 id="who-title">Name and lists</h2>
-        <WhoForm lists={fresh?.lists ?? hours.lists!} names={fresh?.names ?? []} hours={hours} close={done} />
+        <h2 id="who-title">Your details</h2>
+        <WhoForm lists={fresh?.lists ?? hours.lists} names={fresh?.names ?? []} hours={hours} close={done} />
       </section>
     );
   return (
     <section aria-labelledby="who-title">
-      <h2 id="who-title">Name and lists</h2>
+      <h2 id="who-title">Your details</h2>
       <p>
-        {hours.worker}, {hours.fullDay} hours in a full day.
+        {hours.worker
+          ? `${[hours.worker, hours.department, homeRegion(hours, listsOf(hours))].filter(Boolean).join(', ')}. `
+          : 'Your name goes in every row you copy or download. '}
+        A full day is {hours.fullDay} hours.
       </p>
-      <p className="quiet">When the dropdowns change at work, choose the newer file. Your entries stay.</p>
-      <FilePicker label="Read the lists again" onRead={(lists, names) => setFresh({ lists, names })} />
       <button className="btn" type="button" ref={button} onClick={open}>
-        Change my name or hours
+        {hours.worker ? 'Change my details' : 'Add my details'}
       </button>
+      <p className="quiet">
+        {hours.lists ? 'The dropdowns use the wording of your work file.' : 'The dropdowns use plain wording.'} To match a work file, read
+        its lists. Your entries stay.
+      </p>
+      <FilePicker label="Read lists from an Excel file" onRead={(lists, names) => setFresh({ lists, names })} />
     </section>
   );
 }
@@ -554,7 +612,20 @@ export default function HoursPage({ now }: { now: Date }) {
   const today = dayKey(now);
   const [date, setDate] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [found, setFound] = useState<{ lists: Lists; names: string[] } | null>(null);
+  const [broken, setBroken] = useState(false);
+  // a private link brings the workplace's own lists, then leaves the address bar
+  useEffect(() => {
+    const read = () => {
+      if (!location.hash.startsWith('#lists=')) return;
+      const set = setUpFrom(location.hash);
+      history.replaceState(null, '', location.pathname);
+      setBroken(!set);
+      if (set) book.setUpHours(set, 'Your work lists are in place.');
+    };
+    read();
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
   // a new start means a new form: it is filled in from outside, or the lists have changed
   const [use, setUse] = useState({ detail: '', n: 0 });
   const paper = useRef<HTMLElement>(null);
@@ -565,28 +636,6 @@ export default function HoursPage({ now }: { now: Date }) {
       <p className="quiet">Your work timesheet</p>
     </div>
   );
-  if (!hours.lists)
-    return (
-      <div className="desk">
-        {Heading}
-        <section className="one" data-tone="paper" aria-labelledby="begin-title">
-          <h2 className="label" id="begin-title">
-            Before anything else
-          </h2>
-          <div className="one__sheet" key={found ? 'who' : 'file'}>
-            <p className="one__task one__task--none">{found ? 'And who are you?' : 'Your Excel file, once.'}</p>
-            {found ? (
-              <WhoForm lists={found.lists} names={found.names} hours={hours} />
-            ) : (
-              <>
-                <p>I read its dropdown lists, so yours match exactly. The file stays on this device, and nothing else in it is kept.</p>
-                <FilePicker label="Choose the timesheet file" solid onRead={(lists, names) => setFound({ lists, names })} />
-              </>
-            )}
-          </div>
-        </section>
-      </div>
-    );
 
   const goTo = (to: string) => {
     if (!to) return;
@@ -611,9 +660,14 @@ export default function HoursPage({ now }: { now: Date }) {
           <h2 className="label" id="write-title">
             Write down
           </h2>
+          {broken && (
+            <p className="error" role="alert">
+              That link was cut short, so nothing changed. Copy the whole link and open it again.
+            </p>
+          )}
           <OnePress hours={hours} date={date} onUse={(detail) => setUse({ detail, n: use.n + 1 })} />
           <EntryForm
-            key={`${use.n}${hours.lists.categories.join()}`}
+            key={`${use.n}${JSON.stringify(hours.lists)}`}
             hours={hours}
             start={{ ...blank(hours, date), detail: use.detail }}
             day={date}
@@ -691,7 +745,7 @@ export default function HoursPage({ now }: { now: Date }) {
           )}
         </section>
         <div className="wall__stack">
-          <ExportAndClear hours={hours} month={month} />
+          <ExportAndClear key={month} hours={hours} month={month} />
           <Settings hours={hours} />
         </div>
       </div>

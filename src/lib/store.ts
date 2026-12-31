@@ -66,7 +66,7 @@ const EMPTY: Book = {
   birth: null,
   projects: [],
   year: { intentions: [], days: [] },
-  hours: { lists: null, worker: '', fullDay: 8, entries: [] },
+  hours: { lists: null, worker: '', department: '', home: '', fullDay: 8, entries: [] },
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -169,15 +169,39 @@ const isLists = (l: unknown): l is Lists =>
   l.systems.length > 0 &&
   l.systems.every((s) => isObject(s) && text(s.name) && text(s.shown)) &&
   Array.isArray(l.regions) &&
+  l.regions.length > 0 &&
   l.regions.every((r) => isObject(r) && text(r.name) && text(r.code));
 const isHours = (h: unknown): h is Hours =>
   isObject(h) &&
   (h.lists === null || isLists(h.lists)) &&
   text(h.worker) &&
+  text(h.department) &&
+  text(h.home) &&
   typeof h.fullDay === 'number' &&
   h.fullDay > 0 &&
   Array.isArray(h.entries) &&
   h.entries.every(isEntry);
+
+type SetUp = Pick<Hours, 'lists' | 'worker' | 'department' | 'home' | 'fullDay'>;
+/** Reads a private link's lists and details, written after the # so they are never sent to a server. Null if it is not whole. */
+export function setUpFrom(hash: string): SetUp | null {
+  try {
+    const bytes = Uint8Array.from(
+      atob(
+        hash
+          .replace(/^#lists=/, '')
+          .replaceAll('-', '+')
+          .replaceAll('_', '/'),
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    const { lists, worker, department, home, fullDay } = JSON.parse(new TextDecoder().decode(bytes));
+    const set = { lists, worker, department, home, fullDay };
+    return isLists(lists) && isHours({ ...set, entries: [] }) ? set : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Returns null for anything that is not a whole, readable day book. */
 export function parseBook(raw: string): Book | null {
@@ -201,7 +225,7 @@ export function parseBook(raw: string): Book | null {
   if (!Array.isArray(projects) || !projects.every(isProject)) return null;
   const year = x.year ?? EMPTY.year;
   if (!isYear(year)) return null;
-  const hours = x.hours ?? EMPTY.hours;
+  const hours = isObject(x.hours) ? { ...EMPTY.hours, ...x.hours } : EMPTY.hours;
   if (!isHours(hours)) return null;
   const timer = x.timer && { ...x.timer, total: x.timer.total ?? 0 };
   // x first: a tab still running an older version passes on what it does not know, instead of dropping it
@@ -504,9 +528,8 @@ export const book = {
   },
 
   /* ---------- Hours ---------- */
-  setUpHours(lists: Lists, worker: string, fullDay: number) {
-    const begun = snap.book.hours.lists !== null;
-    commit(withHours({ lists, worker, fullDay }), begun ? 'Changed.' : 'Ready.', begun);
+  setUpHours(set: SetUp, words = 'Changed.') {
+    commit(withHours(set), words, true);
   },
   logHours(added: Omit<Entry, 'id'>[]) {
     const entries = [...snap.book.hours.entries, ...added.map((e) => ({ id: crypto.randomUUID(), ...e }))];
